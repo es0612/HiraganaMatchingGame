@@ -35,11 +35,11 @@ final class ParentalGateViewModel {
 
     /// 十一〜十九 たす 二〜九（答えは 13〜28 の 2 けた）
     static func randomOperands() -> (Int, Int) {
-        (Int.random(in: 11...19), Int.random(in: 2...9))
+        (Int.random(in: 11 ... 19), Int.random(in: 2 ... 9))
     }
 
     func tapDigit(_ digit: Int) {
-        guard (0...9).contains(digit), input.count < Self.maxDigits else { return }
+        guard (0 ... 9).contains(digit), input.count < Self.maxDigits else { return }
         input += String(digit)
     }
 

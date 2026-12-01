@@ -23,9 +23,8 @@ struct ParentalGateViewModelTests {
         let sequence = OperandSequence(pairs)
         let manager = AudioManager(isTestMode: true, speech: speech)
         return ParentalGateViewModel(
-            audioService: AudioService.createForTesting(audioManager: manager),
-            makeOperands: { sequence.next() }
-        )
+            audioService: AudioService.createForTesting(audioManager: manager)
+        ) { sequence.next() }
     }
 
     @Test("正しい答えなら通る")
@@ -42,7 +41,7 @@ struct ParentalGateViewModelTests {
         viewModel.tapDigit(2)
         #expect(viewModel.submit() == false)
         #expect(viewModel.problem == ParentalGateProblem(lhs: 13, rhs: 5))
-        #expect(viewModel.input == "")
+        #expect(viewModel.input.isEmpty)
         #expect(viewModel.showsWrongMessage == true)
     }
 
@@ -64,7 +63,7 @@ struct ParentalGateViewModelTests {
         #expect(viewModel.input == "1")
         viewModel.deleteDigit()
         viewModel.deleteDigit()
-        #expect(viewModel.input == "")
+        #expect(viewModel.input.isEmpty)
     }
 
     @Test("何も入れずに OK なら、通らず、問題も替えない")
@@ -77,10 +76,10 @@ struct ParentalGateViewModelTests {
 
     @Test("乱数の問題は 十一〜十九 たす 二〜九")
     func randomOperandsStayInRange() {
-        for _ in 0..<200 {
+        for _ in 0 ..< 200 {
             let (lhs, rhs) = ParentalGateViewModel.randomOperands()
-            #expect((11...19).contains(lhs))
-            #expect((2...9).contains(rhs))
+            #expect((11 ... 19).contains(lhs))
+            #expect((2 ... 9).contains(rhs))
         }
     }
 

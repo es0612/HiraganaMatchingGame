@@ -6,7 +6,7 @@ enum KanjiNumeral {
     private static let digits = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"]
 
     static func string(for number: Int) -> String? {
-        guard (1...99).contains(number) else { return nil }
+        guard (1 ... 99).contains(number) else { return nil }
         let tens = number / 10
         let ones = number % 10
         let tensPart: String

@@ -13,6 +13,7 @@ enum AppScreen: Equatable {
     case characterCollection
     case achievements
     case settings
+    case parentalGate
 }
 
 struct ContentView: View {
@@ -45,7 +46,7 @@ struct ContentView: View {
                             currentScreen = .achievements
                         },
                         onSettingsPressed: {
-                            currentScreen = .settings
+                            currentScreen = .parentalGate
                         }
                     )
                     .onAppear {
@@ -99,6 +100,13 @@ struct ContentView: View {
                     AchievementsView(levelProgressionService: levelSelectionViewModel.levelProgressionService) {
                         currentScreen = .levelSelection
                     }
+                
+                case .parentalGate:
+                    ParentalGateView(
+                        audioService: audioService ?? AudioService.shared,
+                        onPassed: { currentScreen = .settings },
+                        onCancel: { currentScreen = .levelSelection }
+                    )
                 
                 case .settings:
                     SettingsView(modelContext: modelContext) {

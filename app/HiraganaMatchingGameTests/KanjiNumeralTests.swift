@@ -17,7 +17,7 @@ struct KanjiNumeralTests {
     @Test("1〜99 の全件が、十の位・一の位の規則どおり")
     func allNumbers() {
         let digits = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"]
-        for number in 1...99 {
+        for number in 1 ... 99 {
             let tens = number / 10
             let ones = number % 10
             let tensPart = tens == 0 ? "" : (tens == 1 ? "十" : digits[tens] + "十")
