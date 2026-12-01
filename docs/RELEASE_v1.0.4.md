@@ -1,6 +1,6 @@
 # RELEASE v1.0.4
 
-> ステータス: validating（2026-11-28 13:41 に build 82 で「審査へ提出」、ASC は「1.0.4 審査待ち」。残りは審査の結果と、配信後の後片付け）。`asc-submission-prep` の入力元。
+> ステータス: done（2026-11-29 07:45 に App Store で配信。2026-12-01 に iTunes Lookup で 1.0.4 を確認。耳で聞く項目（#73・#83・#127）は配信版で PO が確認する）。`asc-submission-prep` の入力元。
 > 範囲: `v1.0.3`（f4ca0ff）→ main（8458457 = PR #132 のマージ後）。
 
 ## ビルド
@@ -90,9 +90,9 @@ What's New に書かない変更: ビルド中の SwiftLint の手順を外し�
 - [x] まちがいの選択肢に、正解と見分けられないカード（問題の文字で始まる単語・同じ絵文字）が出ない（#119。2026-11-28 に実機でテスト合格、1 回遊んだ 5 問の選択肢にもなかった）
 
 ## 配信後にやること
-- [ ] iTunes Lookup で 1.0.4 の配信を確認 → 紐付けたビルド（build 82）のコミット **8458457** に `v1.0.4` の注釈付きタグを付けて push
-- [ ] `MARKETING_VERSION` を 1.0.5 に上げる PR
-- [ ] iTunes Lookup の `languageCodesISO2A` が `['EN']` から `JA` を含む値になったか（#114 の close 条件）
+- [x] iTunes Lookup で 1.0.4 の配信を確認 → 紐付けたビルド（build 82）のコミット **8458457** に `v1.0.4` の注釈付きタグを付けて push（2026-12-01）
+- [x] `MARKETING_VERSION` を 1.0.5 に上げる PR（2026-12-01）。#55 の物差し：配信からタグ・bump まで 2 日（その間 `app/` の変更はなし）
+- [x] iTunes Lookup の `languageCodesISO2A` が `['EN']` から `JA` を含む値になったか（#114 の close 条件。2026-12-01 に `['JA']` を確認）
 
 ## ASC に書き込んだもの（2026-11-28、`asc-submission-prep` の write。PO 承認済み）
 - 書き込む前の dry-run：1.0.4 提出準備中・build 78 を紐付け・What's New 3 行（131 文字）・App Review の連絡先 4 欄あり。年齢制限は 7 ステップすべて回答済み（ステップ 1 は 9 問。ウィザードを開いて「キャンセル」で閉じた）。TestFlight の build 71〜80 はどれもインストール数「–」
@@ -112,5 +112,5 @@ What's New に書かない変更: ビルド中の SwiftLint の手順を外し�
 - Claude が実機で測ったこと（iPhone 16 Pro / iOS 27.2.1、8458457 を Xcode 26.6 でビルド）：読み上げは 0.02 秒以内に始まり、「効果音」OFF でも鳴った。ゆっくり 0.35 の「かに」は 0.71 秒。終わりの画面の見出しは 1 行に収まった。詳細は #127・#129 のコメント
 
 ## 承認後にやること
-- [ ] `git tag -a v1.0.4 8458457` を push（build 82 のコミット）
-- [ ] `MARKETING_VERSION` を 1.0.5 に上げる PR（`release-version-bump-check`。上げ忘れると Xcode Cloud のビルドが ITMS-90186 / 90062 で失敗する）
+- [x] `git tag -a v1.0.4 8458457` を push（build 82 のコミット。2026-12-01）
+- [x] `MARKETING_VERSION` を 1.0.5 に上げる PR（2026-12-01。`release-version-bump-check`。上げ忘れると Xcode Cloud のビルドが ITMS-90186 / 90062 で失敗する）
