@@ -16,6 +16,29 @@ struct ParentalGateView: View {
     }
 
     var body: some View {
+        // 縦向きでは中央に置き、横向きの iPhone のように収まらないときだけスクロールする（#113 のレビュー）
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView {
+                content
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(action: onCancel) {
+                    Image(systemName: "chevron.left")
+                        .font(.title2)
+                        .foregroundStyle(.primary)
+                }
+                .accessibilityLabel(AccessibilityText.back)
+            }
+        }
+        .task {
+            await viewModel.announce()
+        }
+    }
+
+    private var content: some View {
         VStack(spacing: 16) {
             Text(AccessibilityText.parentalGatePrompt)
                 .font(.title2.bold())
@@ -39,20 +62,7 @@ struct ParentalGateView: View {
             keypad
         }
         .padding()
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button(action: onCancel) {
-                    Image(systemName: "chevron.left")
-                        .font(.title2)
-                        .foregroundStyle(.primary)
-                }
-                .accessibilityLabel(AccessibilityText.back)
-            }
-        }
-        .task {
-            await viewModel.announce()
-        }
+        .frame(maxWidth: .infinity)
     }
 
     private var keypad: some View {
