@@ -38,4 +38,10 @@ struct AccessibilityTextTests {
     func answerChoice() {
         #expect(AccessibilityText.answerChoice(reading: "あり") == "ありの絵")
     }
+
+    @Test("保護者ゲートの問題は漢数字で「十二 たす 七 は？」の形 (#113)")
+    func parentalGateQuestion() {
+        #expect(AccessibilityText.parentalGateQuestion(lhs: 12, rhs: 7) == "十二 たす 七 は？")
+        #expect(AccessibilityText.parentalGateQuestion(lhs: 19, rhs: 9) == "十九 たす 九 は？")
+    }
 }
