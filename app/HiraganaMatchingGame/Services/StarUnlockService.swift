@@ -86,7 +86,8 @@ class StarUnlockService {
     
     // MARK: - Level Completion (Coordinated across services)
     
-    func recordLevelCompletion(level: Int, stars: Int, accuracy: Double, time: Double) {
+    /// - Parameter questionCount: そのゲームで出した問題数。実績「スピードマスター」の平均時間に使う（#142）
+    func recordLevelCompletion(level: Int, stars: Int, accuracy: Double, time: Double, questionCount: Int) {
         print("🎯 StarUnlockService recording level \(level) completion: stars=\(stars)")
         
         // Record in level statistics service
@@ -97,7 +98,13 @@ class StarUnlockService {
         
         // Check achievements
         let isFirstCompletion = levelStatisticsService.getCompletedLevelsCount() == 1
-        achievementService.checkAchievements(level: level, stars: stars, accuracy: accuracy, time: time, isFirstCompletion: isFirstCompletion)
+        achievementService.checkAchievements(
+            stars: stars,
+            accuracy: accuracy,
+            time: time,
+            questionCount: questionCount,
+            isFirstCompletion: isFirstCompletion
+        )
         
         // Update character unlocking (references LevelProgressionService star count)
         updateUnlockedCharacters()
