@@ -104,8 +104,9 @@ final class AchievementService {
     ///   - stars: Stars earned for the level
     ///   - accuracy: Accuracy percentage (0.0 to 1.0)
     ///   - time: Time taken to complete the level
+    ///   - questionCount: Number of questions actually asked in the game (#142)
     ///   - isFirstCompletion: Whether this is the first time completing any level
-    func checkAchievements(level: Int, stars: Int, accuracy: Double, time: Double, isFirstCompletion: Bool) {
+    func checkAchievements(stars: Int, accuracy: Double, time: Double, questionCount: Int, isFirstCompletion: Bool) {
         // First completion achievement (must get at least 2 stars)
         if isFirstCompletion && stars >= 2 && !unlockedAchievements.contains(.firstCompletion) {
             unlockAchievement(.firstCompletion)
@@ -117,8 +118,7 @@ final class AchievementService {
         }
         
         // Speed run achievement (average 3 seconds or less per question)
-        let averageTime = time / Double(max(level * 2, 5)) // Estimate questions based on level
-        if averageTime <= 3.0 && stars >= 2 && !unlockedAchievements.contains(.speedRun) {
+        if Self.isSpeedRun(time: time, questionCount: questionCount, stars: stars) && !unlockedAchievements.contains(.speedRun) {
             unlockAchievement(.speedRun)
         }
         
@@ -133,6 +133,16 @@ final class AchievementService {
            completedLevels >= 10 && !unlockedAchievements.contains(.master) {
             unlockAchievement(.master)
         }
+    }
+    
+    /// 「スピードマスター」の 1 問あたりの平均時間の上限（秒）。説明文「平均3秒以下」と同じ値
+    static let speedRunAverageSecondsLimit = 3.0
+    
+    /// 「スピードマスター」を取れるか。実際に出した問題数で 1 問あたりの平均時間を出す。
+    /// 以前は「レベル × 2（最低 5）」で割っていたため、レベルと問題数の設定で取りやすさが変わっていた（#142）
+    static func isSpeedRun(time: Double, questionCount: Int, stars: Int) -> Bool {
+        guard questionCount > 0 else { return false }
+        return time / Double(questionCount) <= speedRunAverageSecondsLimit && stars >= 2
     }
     
     /// Checks collector achievement (called when characters are unlocked)

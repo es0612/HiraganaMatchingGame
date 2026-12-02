@@ -251,7 +251,8 @@ class GameViewModel {
             level: currentLevel,
             stars: earnedStars,
             accuracy: accuracy,
-            time: timeTaken
+            time: timeTaken,
+            questionCount: totalQuestions
         )
         
         // ゲーム完了時の音声停止とメニューBGMに切り替え
