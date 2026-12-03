@@ -81,7 +81,7 @@ class GameLogicService {
             remainingQuestions -= 1
         }
         
-        // 最終的にシャッフルして出題順をランダムにし、連続する同じ答えを回避
+        // 最終的に出題順をランダムにし、同じ文字の問題が続かないように並べる（#145）
         return shuffleWithConsecutiveAvoidance(questions)
     }
     
@@ -99,32 +99,53 @@ class GameLogicService {
         return newCharacters.shuffled() + reviewCharacters.shuffled()
     }
     
+    /// 同じ文字の問題が 2 問続かないように並べる（#145）。比べるのは文字で、絵（imageName）ではない
     private func shuffleWithConsecutiveAvoidance(_ questions: [GameQuestion]) -> [GameQuestion] {
-        guard questions.count > 1 else { return questions }
-        
-        var shuffled = questions.shuffled()
-        let maxAttempts = 10
-        
-        for _ in 0 ..< maxAttempts {
-            var hasConsecutiveDuplicates = false
-            
-            // 連続する同じ答えがあるかチェック
-            for i in 0 ..< (shuffled.count - 1) {
-                if shuffled[i].correctAnswer.imageName == shuffled[i + 1].correctAnswer.imageName {
-                    hasConsecutiveDuplicates = true
-                    break
-                }
-            }
-            
-            if !hasConsecutiveDuplicates {
-                break
-            }
-            
-            // 連続する同じ答えがある場合、再シャッフル
-            shuffled = questions.shuffled()
+        Self.orderAvoidingConsecutiveRepeats(questions) { $0.hiragana }
+    }
+    
+    /// 同じ `key` の要素が続かないように並べる（#145）。
+    /// 1 つずつ、直前と違う key のうち「選んでも残りを続けずに並べられる」ものから無作為に選ぶ。
+    /// 同じ key が全体の半分を超えて連続を避けきれないときは、直前と違う key のうち残りがいちばん多いものを選び、続く回数を最小にする
+    static func orderAvoidingConsecutiveRepeats<T>(_ items: [T], key: (T) -> String) -> [T] {
+        var buckets: [String: [T]] = [:]
+        for item in items.shuffled() {
+            buckets[key(item), default: []].append(item)
         }
         
-        return shuffled
+        var ordered: [T] = []
+        var previous: String?
+        while let next = nextKeyAvoidingRepeat(counts: buckets.mapValues(\.count), previous: previous) {
+            guard let item = buckets[next]?.popLast() else { break }
+            if buckets[next]?.isEmpty == true {
+                buckets[next] = nil
+            }
+            ordered.append(item)
+            previous = next
+        }
+        return ordered
+    }
+    
+    private static func nextKeyAvoidingRepeat(counts: [String: Int], previous: String?) -> String? {
+        guard !counts.isEmpty else { return nil }
+        let candidates = counts.keys.filter { $0 != previous }
+        guard !candidates.isEmpty else { return previous }
+        
+        let remainingAfterPick = counts.values.reduce(0, +) - 1
+        let arrangeable = candidates.filter { canArrangeWithoutRepeat(counts: counts, picking: $0, remaining: remainingAfterPick) }
+        if let pick = arrangeable.randomElement() {
+            return pick
+        }
+        let largest = candidates.map { counts[$0] ?? 0 }.max() ?? 0
+        return candidates.filter { counts[$0] == largest }.randomElement()
+    }
+    
+    /// `pick` を選んだあと、残り `remaining` 個を「同じ key が続かず、先頭が `pick` でない」形に並べられるか。
+    /// 選んだ key は残りの半分（切り捨て）まで、ほかの key は残りの半分（切り上げ）まで
+    private static func canArrangeWithoutRepeat(counts: [String: Int], picking pick: String, remaining: Int) -> Bool {
+        counts.allSatisfy { key, count in
+            key == pick ? count - 1 <= remaining / 2 : count <= (remaining + 1) / 2
+        }
     }
     
     private func getChoiceCountForDifficulty() -> Int {

@@ -78,6 +78,50 @@ func questionCharacterOrderKeepsWholeSetForFirstAndLastLevel(level: Int) {
     #expect(Set(order) == Set(characters))
 }
 
+/// 隣どうしが同じ文字になっている箇所の数
+private func repeatCount(of keys: [String]) -> Int {
+    zip(keys, keys.dropFirst()).filter { $0 == $1 }.count
+}
+
+/// どう並べても避けられない「続き」の数。いちばん多い文字がほかの文字の合計 + 1 を超えた分だけ続く
+private func minimumRepeats(of keys: [String]) -> Int {
+    let largest = Dictionary(keys.map { ($0, 1) }, uniquingKeysWith: +).values.max() ?? 0
+    return max(0, largest - (keys.count - largest) - 1)
+}
+
+@Test("同じ文字が 2 問続かない：レベル 1 で 10 問・15 問 (#145)", arguments: [10, 15])
+func levelOneQuestionsDoNotRepeatConsecutively(questionCount: Int) {
+    let gameLogic = GameLogicService()
+    let levelCharacters = HiraganaCatalog.characters(upToLevel: 1)
+    
+    // 出題はランダムなので何回も生成して確かめる（直す前は 15 問で約半分の回に続いていた）。
+    // 足りない分は無作為に埋めるので、1 つの文字が半分を超えるごくまれな回だけは避けきれない。その回も続く数は最小にする
+    for _ in 0 ..< 300 {
+        let asked = gameLogic.generateQuestionsForLevel(1, questionCount: questionCount).map(\.hiragana)
+        
+        #expect(asked.count == questionCount)
+        #expect(Set(asked) == Set(levelCharacters))
+        #expect(repeatCount(of: asked) == minimumRepeats(of: asked), "\(asked)")
+    }
+}
+
+@Test("並べ方：同じ文字が半分以下なら必ず続かず、半分を超えても続く数は最小 (#145)", arguments: [
+    ["あ", "あ", "あ", "い", "い", "い", "う", "う", "う", "え", "え", "え", "お", "お", "お"],
+    ["あ", "あ", "あ", "あ", "あ", "あ", "あ", "あ", "い", "い", "い", "い", "い", "い", "い"],
+    ["あ", "あ", "あ", "あ", "あ", "い", "う", "え", "お"],
+    ["あ", "あ", "あ", "あ", "あ", "あ", "い", "い", "う", "う"],
+    ["あ"],
+    [String]()
+])
+func orderingAvoidsConsecutiveRepeats(keys: [String]) {
+    for _ in 0 ..< 200 {
+        let ordered = GameLogicService.orderAvoidingConsecutiveRepeats(keys) { $0 }
+        
+        #expect(ordered.sorted() == keys.sorted())
+        #expect(repeatCount(of: ordered) == minimumRepeats(of: keys), "\(ordered)")
+    }
+}
+
 @Test("スコア計算テスト", arguments: [
     (5, 5, 3),
     (4, 5, 2),
