@@ -27,7 +27,10 @@ private final class TestClock {
 @Suite("保護者ゲート (#113)")
 struct ParentalGateViewModelTests {
     private func makeStore() -> ParentalGateLockStore {
-        ParentalGateLockStore(userDefaults: UserDefaults(suiteName: UUID().uuidString)!)
+        guard let defaults = UserDefaults(suiteName: "ParentalGateViewModelTests.\(UUID().uuidString)") else {
+            preconditionFailure("UserDefaults(suiteName:) が nil")
+        }
+        return ParentalGateLockStore(userDefaults: defaults)
     }
 
     private func makeViewModel(
@@ -41,8 +44,9 @@ struct ParentalGateViewModelTests {
         return ParentalGateViewModel(
             audioService: AudioService.createForTesting(audioManager: manager),
             lockStore: store ?? makeStore(),
-            now: { clock.now }
-        ) { sequence.next() }
+            now: { clock.now },
+            makeOperands: { sequence.next() }
+        )
     }
 
     /// 12 + 7 = 19 の問題に 2 を入れてまちがえる（問題は 12 + 7 と 13 + 5 を交互に出す）
@@ -54,7 +58,7 @@ struct ParentalGateViewModelTests {
     private func answerCorrect(_ viewModel: ParentalGateViewModel) -> Bool {
         let answer = String(viewModel.problem.answer)
         for character in answer {
-            viewModel.tapDigit(Int(String(character))!)
+            viewModel.tapDigit(character.wholeNumberValue ?? -1)
         }
         return viewModel.submit()
     }
