@@ -267,4 +267,42 @@ struct ParentalGateViewModelTests {
         #expect(viewModel.problem == ParentalGateProblem(lhs: 12, rhs: 7))
         #expect(viewModel.input.isEmpty)
     }
+
+    // MARK: - 最終レビューの Minor (#143)
+
+    @Test("最後のまちがいから 10 分たったら、回数を数え直す")
+    func wrongCountResetsAfterTenMinutes() {
+        let clock = TestClock()
+        let viewModel = makeViewModel(alternating, clock: clock)
+        answerWrong(viewModel)
+        answerWrong(viewModel)
+        clock.advance(10 * 60 + 1)
+        answerWrong(viewModel)
+        #expect(viewModel.isLocked == false)
+    }
+
+    @Test("10 分たつ前なら、開き直しても回数は続く")
+    func wrongCountContinuesWithinTenMinutes() {
+        let clock = TestClock()
+        let store = makeStore()
+        let first = makeViewModel(alternating, store: store, clock: clock)
+        answerWrong(first)
+        answerWrong(first)
+        clock.advance(10 * 60 - 1)
+        let reopened = makeViewModel(alternating, store: store, clock: clock)
+        answerWrong(reopened)
+        #expect(reopened.isLocked == true)
+    }
+
+    @Test("ロックが明けても、3 回目の「ちがいます」の文は出ない")
+    func wrongMessageHiddenAfterLock() {
+        let clock = TestClock()
+        let viewModel = makeViewModel(alternating, clock: clock)
+        answerWrong(viewModel)
+        answerWrong(viewModel)
+        answerWrong(viewModel)
+        clock.advance(30)
+        #expect(viewModel.isLocked == false)
+        #expect(viewModel.showsWrongMessage == false)
+    }
 }

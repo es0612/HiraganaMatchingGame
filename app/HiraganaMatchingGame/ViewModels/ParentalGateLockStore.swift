@@ -6,6 +6,7 @@ final class ParentalGateLockStore {
     private enum Key {
         static let consecutiveWrongCount = "ParentalGate.consecutiveWrongCount"
         static let lockedUntil = "ParentalGate.lockedUntil"
+        static let lastWrongAt = "ParentalGate.lastWrongAt"
     }
 
     private let userDefaults: UserDefaults
@@ -20,13 +21,25 @@ final class ParentalGateLockStore {
     }
 
     var lockedUntil: Date? {
-        get { userDefaults.object(forKey: Key.lockedUntil) as? Date }
-        set {
-            if let newValue {
-                userDefaults.set(newValue, forKey: Key.lockedUntil)
-            } else {
-                userDefaults.removeObject(forKey: Key.lockedUntil)
-            }
+        get { date(forKey: Key.lockedUntil) }
+        set { setDate(newValue, forKey: Key.lockedUntil) }
+    }
+
+    /// 最後にまちがえた時刻。時間がたったら回数を数え直すのに使う
+    var lastWrongAt: Date? {
+        get { date(forKey: Key.lastWrongAt) }
+        set { setDate(newValue, forKey: Key.lastWrongAt) }
+    }
+
+    private func date(forKey key: String) -> Date? {
+        userDefaults.object(forKey: key) as? Date
+    }
+
+    private func setDate(_ value: Date?, forKey key: String) {
+        if let value {
+            userDefaults.set(value, forKey: key)
+        } else {
+            userDefaults.removeObject(forKey: key)
         }
     }
 }

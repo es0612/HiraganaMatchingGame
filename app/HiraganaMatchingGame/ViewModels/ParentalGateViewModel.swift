@@ -18,6 +18,8 @@ final class ParentalGateViewModel {
     /// 続けてこの回数まちがえるとロックする（PO 判断 2026-12-03、#143）
     static let maxConsecutiveWrong = 3
     static let lockDuration: TimeInterval = 30
+    /// 最後のまちがいからこの時間がたったら、回数を数え直す（「続けて」をその場で続けた回数と読む。#143 の最終レビュー）
+    static let wrongCountResetInterval: TimeInterval = 10 * 60
     private static let maxProblemRetries = 10
 
     private(set) var problem: ParentalGateProblem
@@ -91,7 +93,8 @@ final class ParentalGateViewModel {
         }
         recordWrong()
         input = ""
-        showsWrongMessage = true
+        // ロックがかかったら、明けたあとに 3 回目の「ちがいます」を出さない
+        showsWrongMessage = !isLocked
         problem = nextProblem(differentFrom: problem)
         return false
     }
@@ -106,10 +109,17 @@ final class ParentalGateViewModel {
     }
 
     private func recordWrong() {
-        let count = lockStore.consecutiveWrongCount + 1
+        let current = now()
+        var previous = lockStore.consecutiveWrongCount
+        if let lastWrongAt = lockStore.lastWrongAt,
+           current.timeIntervalSince(lastWrongAt) > Self.wrongCountResetInterval {
+            previous = 0
+        }
+        lockStore.lastWrongAt = current
+        let count = previous + 1
         if count >= Self.maxConsecutiveWrong {
             lockStore.consecutiveWrongCount = 0
-            lockStore.lockedUntil = now().addingTimeInterval(Self.lockDuration)
+            lockStore.lockedUntil = current.addingTimeInterval(Self.lockDuration)
         } else {
             lockStore.consecutiveWrongCount = count
         }
