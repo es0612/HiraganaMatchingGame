@@ -16,11 +16,15 @@ struct ParentalGateView: View {
     }
 
     var body: some View {
-        // 縦向きでは中央に置き、横向きの iPhone のように収まらないときだけスクロールする（#113 のレビュー）
-        ViewThatFits(in: .vertical) {
-            content
-            ScrollView {
-                content
+        // ロックの残り秒数を 1 秒ごとに描き直す（ロックの状態は UserDefaults にあり、Observation では追えない。#143）
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+            let lockSeconds = viewModel.remainingLockSeconds()
+            // 縦向きでは中央に置き、横向きの iPhone のように収まらないときだけスクロールする（#113 のレビュー）
+            ViewThatFits(in: .vertical) {
+                content(lockSeconds: lockSeconds)
+                ScrollView {
+                    content(lockSeconds: lockSeconds)
+                }
             }
         }
         .toolbar {
@@ -38,7 +42,7 @@ struct ParentalGateView: View {
         }
     }
 
-    private var content: some View {
+    private func content(lockSeconds: Int) -> some View {
         VStack(spacing: 16) {
             Text(AccessibilityText.parentalGatePrompt)
                 .font(.title2.bold())
@@ -53,13 +57,17 @@ struct ParentalGateView: View {
                 .font(.largeTitle.monospacedDigit())
                 .frame(minWidth: 120, minHeight: 56)
                 .background(RoundedRectangle(cornerRadius: 12).stroke(Color.secondary, lineWidth: 1))
-                .accessibilityLabel(viewModel.input)
+                .accessibilityLabel(AccessibilityText.parentalGateAnswerLabel)
+                .accessibilityValue(viewModel.input)
 
-            Text(viewModel.showsWrongMessage ? AccessibilityText.parentalGateWrong : " ")
+            Text(message(lockSeconds: lockSeconds))
                 .font(.callout)
                 .foregroundStyle(.red)
+                .multilineTextAlignment(.center)
 
             keypad
+                .disabled(lockSeconds > 0)
+                .opacity(lockSeconds > 0 ? 0.4 : 1)
         }
         .padding()
         .frame(maxWidth: .infinity)
@@ -78,12 +86,22 @@ struct ParentalGateView: View {
                 keyButton(AccessibilityText.parentalGateDelete) { viewModel.deleteDigit() }
                 digitButton(0)
                 keyButton(AccessibilityText.parentalGateSubmit) {
+                    let hadInput = !viewModel.input.isEmpty
                     if viewModel.submit() {
                         onPassed()
+                    } else if hadInput {
+                        AccessibilityNotification.Announcement(viewModel.wrongAnnouncement()).post()
                     }
                 }
             }
         }
+    }
+
+    private func message(lockSeconds: Int) -> String {
+        if lockSeconds > 0 {
+            return AccessibilityText.parentalGateLocked(seconds: lockSeconds)
+        }
+        return viewModel.showsWrongMessage ? AccessibilityText.parentalGateWrong : " "
     }
 
     private func digitButton(_ digit: Int) -> some View {

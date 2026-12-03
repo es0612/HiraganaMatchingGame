@@ -5,6 +5,7 @@ import Testing
 /// 読み上げの呼び出しを記録するだけの fake（実音声はテストで検証できないため）
 final class RecordingSpeech: SpeechSpeaking {
     private(set) var calls: [String] = []
+    private(set) var stopCount = 0
 
     func speakText(_ text: String, slowly: Bool) async {
         calls.append("text:\(text)")
@@ -14,7 +15,9 @@ final class RecordingSpeech: SpeechSpeaking {
         calls.append("character:\(character)")
     }
 
-    func stopSpeaking() {}
+    func stopSpeaking() {
+        stopCount += 1
+    }
     func pauseSpeaking() {}
     func continueSpeaking() {}
     func setEnabled(_ enabled: Bool) {}

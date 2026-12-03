@@ -8,9 +8,11 @@ struct KanjiNumeralTests {
         #expect(KanjiNumeral.string(for: 1) == "一")
         #expect(KanjiNumeral.string(for: 9) == "九")
         #expect(KanjiNumeral.string(for: 10) == "十")
+        #expect(KanjiNumeral.string(for: 11) == "十一")
         #expect(KanjiNumeral.string(for: 12) == "十二")
         #expect(KanjiNumeral.string(for: 20) == "二十")
         #expect(KanjiNumeral.string(for: 28) == "二十八")
+        #expect(KanjiNumeral.string(for: 90) == "九十")
         #expect(KanjiNumeral.string(for: 99) == "九十九")
     }
 

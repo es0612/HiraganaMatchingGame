@@ -161,6 +161,11 @@ class AudioService: ObservableObject {
         // BGM continues playing
     }
     
+    /// 読み上げだけを止める（BGM・効果音は止めない。#143）
+    func stopSpeaking() {
+        audioManager.stopSpeaking()
+    }
+    
     // MARK: - BGM機能
     
     func startBackgroundMusic(filename: String = "bgm") {

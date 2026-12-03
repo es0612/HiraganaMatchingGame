@@ -44,4 +44,15 @@ struct AccessibilityTextTests {
         #expect(AccessibilityText.parentalGateQuestion(lhs: 12, rhs: 7) == "十二 たす 七 は？")
         #expect(AccessibilityText.parentalGateQuestion(lhs: 19, rhs: 9) == "十九 たす 九 は？")
     }
+
+    @Test("保護者ゲートのロック中の文 (#143)")
+    func parentalGateLocked() {
+        #expect(AccessibilityText.parentalGateLocked(seconds: 30) == "まちがいが つづいたので、30 びょう まってね")
+        #expect(AccessibilityText.parentalGateLocked(seconds: 1) == "まちがいが つづいたので、1 びょう まってね")
+    }
+
+    @Test("保護者ゲートの入力欄は「こたえ」と読む (#143)")
+    func parentalGateAnswerLabel() {
+        #expect(AccessibilityText.parentalGateAnswerLabel == "こたえ")
+    }
 }
