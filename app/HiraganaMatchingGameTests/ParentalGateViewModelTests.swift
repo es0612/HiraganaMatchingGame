@@ -1,3 +1,4 @@
+import Foundation
 @testable import HiraganaMatchingGame
 import Testing
 
@@ -14,18 +15,51 @@ private final class OperandSequence {
     }
 }
 
+/// テストで進める時計
+private final class TestClock {
+    var now = Date(timeIntervalSince1970: 1_000_000)
+
+    func advance(_ seconds: TimeInterval) {
+        now = now.addingTimeInterval(seconds)
+    }
+}
+
 @Suite("保護者ゲート (#113)")
 struct ParentalGateViewModelTests {
+    private func makeStore() -> ParentalGateLockStore {
+        ParentalGateLockStore(userDefaults: UserDefaults(suiteName: UUID().uuidString)!)
+    }
+
     private func makeViewModel(
         _ pairs: [(Int, Int)],
-        speech: RecordingSpeech = RecordingSpeech()
+        speech: RecordingSpeech = RecordingSpeech(),
+        store: ParentalGateLockStore? = nil,
+        clock: TestClock = TestClock()
     ) -> ParentalGateViewModel {
         let sequence = OperandSequence(pairs)
         let manager = AudioManager(isTestMode: true, speech: speech)
         return ParentalGateViewModel(
-            audioService: AudioService.createForTesting(audioManager: manager)
+            audioService: AudioService.createForTesting(audioManager: manager),
+            lockStore: store ?? makeStore(),
+            now: { clock.now }
         ) { sequence.next() }
     }
+
+    /// 12 + 7 = 19 の問題に 2 を入れてまちがえる（問題は 12 + 7 と 13 + 5 を交互に出す）
+    private func answerWrong(_ viewModel: ParentalGateViewModel) {
+        viewModel.tapDigit(2)
+        _ = viewModel.submit()
+    }
+
+    private func answerCorrect(_ viewModel: ParentalGateViewModel) -> Bool {
+        let answer = String(viewModel.problem.answer)
+        for character in answer {
+            viewModel.tapDigit(Int(String(character))!)
+        }
+        return viewModel.submit()
+    }
+
+    private let alternating: [(Int, Int)] = Array(repeating: [(12, 7), (13, 5)], count: 10).flatMap { $0 }
 
     @Test("正しい答えなら通る")
     func correctAnswerPasses() {
@@ -89,5 +123,103 @@ struct ParentalGateViewModelTests {
         let viewModel = makeViewModel([(12, 7)], speech: speech)
         await viewModel.announce()
         #expect(speech.calls == ["text:おうちのひとを よんでね"])
+    }
+    // MARK: - ロック (#143)
+
+    @Test("3 回続けてまちがえるとロックする。2 回ではロックしない")
+    func lockAfterThreeWrong() {
+        let viewModel = makeViewModel(alternating)
+        answerWrong(viewModel)
+        answerWrong(viewModel)
+        #expect(viewModel.isLocked == false)
+        answerWrong(viewModel)
+        #expect(viewModel.isLocked == true)
+        #expect(viewModel.remainingLockSeconds() == 30)
+    }
+
+    @Test("正解すると、まちがいの回数は 0 に戻る")
+    func correctResetsCount() {
+        let store = makeStore()
+        let first = makeViewModel(alternating, store: store)
+        answerWrong(first)
+        answerWrong(first)
+        #expect(answerCorrect(first) == true)
+        let second = makeViewModel(alternating, store: store)
+        answerWrong(second)
+        answerWrong(second)
+        #expect(second.isLocked == false)
+    }
+
+    @Test("ロック中は数字も OK も受け付けない（正しい答えでも通らない）")
+    func inputIgnoredWhileLocked() {
+        let viewModel = makeViewModel(alternating)
+        answerWrong(viewModel)
+        answerWrong(viewModel)
+        answerWrong(viewModel)
+        viewModel.tapDigit(1)
+        #expect(viewModel.input.isEmpty)
+        #expect(answerCorrect(viewModel) == false)
+    }
+
+    @Test("30 秒たつとロックが明けて、入力できる")
+    func lockExpiresAfter30Seconds() {
+        let clock = TestClock()
+        let viewModel = makeViewModel(alternating, clock: clock)
+        answerWrong(viewModel)
+        answerWrong(viewModel)
+        answerWrong(viewModel)
+        clock.advance(29)
+        #expect(viewModel.remainingLockSeconds() == 1)
+        clock.advance(1)
+        #expect(viewModel.isLocked == false)
+        viewModel.tapDigit(1)
+        #expect(viewModel.input == "1")
+    }
+
+    @Test("ロック中に画面を開き直しても、ロックが続く")
+    func lockSurvivesReopening() {
+        let store = makeStore()
+        let first = makeViewModel(alternating, store: store)
+        answerWrong(first)
+        answerWrong(first)
+        answerWrong(first)
+        let reopened = makeViewModel(alternating, store: store)
+        #expect(reopened.isLocked == true)
+    }
+
+    @Test("まちがいの回数は、画面を開き直しても数え続ける")
+    func countSurvivesReopening() {
+        let store = makeStore()
+        let first = makeViewModel(alternating, store: store)
+        answerWrong(first)
+        answerWrong(first)
+        let reopened = makeViewModel(alternating, store: store)
+        answerWrong(reopened)
+        #expect(reopened.isLocked == true)
+    }
+
+    @Test("ロックが明けたあと、また 3 回まちがえると 2 回目のロックがかかる")
+    func lockAgainAfterExpiry() {
+        let clock = TestClock()
+        let viewModel = makeViewModel(alternating, clock: clock)
+        answerWrong(viewModel)
+        answerWrong(viewModel)
+        answerWrong(viewModel)
+        clock.advance(30)
+        answerWrong(viewModel)
+        answerWrong(viewModel)
+        #expect(viewModel.isLocked == false)
+        answerWrong(viewModel)
+        #expect(viewModel.isLocked == true)
+        #expect(viewModel.remainingLockSeconds() == 30)
+    }
+
+    @Test("時計を戻されて終わりが遠くに見えても、待つのは最長 30 秒")
+    func lockNeverExceedsDuration() {
+        let clock = TestClock()
+        let store = makeStore()
+        store.lockedUntil = clock.now.addingTimeInterval(3600)
+        let viewModel = makeViewModel(alternating, store: store, clock: clock)
+        #expect(viewModel.remainingLockSeconds() == 30)
     }
 }

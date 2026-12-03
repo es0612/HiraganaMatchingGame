@@ -45,6 +45,11 @@ enum AccessibilityText {
     static let parentalGateDelete = "消す"
     static let parentalGateSubmit = "OK"
 
+    /// 3 回続けてまちがえたときの文（#143）
+    static func parentalGateLocked(seconds: Int) -> String {
+        "まちがいが つづいたので、\(seconds) びょう まってね"
+    }
+
     /// 子どもが読めないように、数は漢数字で書く（「十二 たす 七 は？」）
     static func parentalGateQuestion(lhs: Int, rhs: Int) -> String {
         let left = KanjiNumeral.string(for: lhs) ?? String(lhs)

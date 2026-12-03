@@ -15,19 +15,28 @@ struct ParentalGateProblem: Equatable {
 @Observable
 final class ParentalGateViewModel {
     private static let maxDigits = 2
+    /// 続けてこの回数まちがえるとロックする（PO 判断 2026-12-03、#143）
+    static let maxConsecutiveWrong = 3
+    static let lockDuration: TimeInterval = 30
 
     private(set) var problem: ParentalGateProblem
     private(set) var input = ""
     private(set) var showsWrongMessage = false
 
     private let audioService: AudioService
+    private let lockStore: ParentalGateLockStore
+    private let now: () -> Date
     private let makeOperands: () -> (Int, Int)
 
     init(
         audioService: AudioService,
+        lockStore: ParentalGateLockStore = ParentalGateLockStore(),
+        now: @escaping () -> Date = Date.init,
         makeOperands: @escaping () -> (Int, Int) = ParentalGateViewModel.randomOperands
     ) {
         self.audioService = audioService
+        self.lockStore = lockStore
+        self.now = now
         self.makeOperands = makeOperands
         let (lhs, rhs) = makeOperands()
         problem = ParentalGateProblem(lhs: lhs, rhs: rhs)
@@ -38,8 +47,23 @@ final class ParentalGateViewModel {
         (Int.random(in: 11 ... 19), Int.random(in: 2 ... 9))
     }
 
+    var isLocked: Bool {
+        remainingLockSeconds() > 0
+    }
+
+    /// ロックの残りの秒数（切り上げ）。ロックなし・明けたら 0。時計を戻されても最長 `lockDuration`
+    func remainingLockSeconds() -> Int {
+        guard let lockedUntil = lockStore.lockedUntil else { return 0 }
+        let remaining = min(lockedUntil.timeIntervalSince(now()), Self.lockDuration)
+        guard remaining > 0 else {
+            lockStore.lockedUntil = nil
+            return 0
+        }
+        return Int(remaining.rounded(.up))
+    }
+
     func tapDigit(_ digit: Int) {
-        guard (0 ... 9).contains(digit), input.count < Self.maxDigits else { return }
+        guard !isLocked, (0 ... 9).contains(digit), input.count < Self.maxDigits else { return }
         input += String(digit)
     }
 
@@ -48,12 +72,14 @@ final class ParentalGateViewModel {
         input.removeLast()
     }
 
-    /// 正解なら true。まちがいは入力を空にし、前と違う式に替えて false。空なら何もせず false
+    /// 正解なら true。まちがいは回数を数え、入力を空にし、前と違う式に替えて false。空・ロック中なら何もせず false
     func submit() -> Bool {
-        guard let value = Int(input) else { return false }
+        guard !isLocked, let value = Int(input) else { return false }
         if value == problem.answer {
+            lockStore.consecutiveWrongCount = 0
             return true
         }
+        recordWrong()
         input = ""
         showsWrongMessage = true
         problem = nextProblem(differentFrom: problem)
@@ -62,6 +88,16 @@ final class ParentalGateViewModel {
 
     func announce() async {
         await audioService.speakText(AccessibilityText.parentalGatePrompt, slowly: false)
+    }
+
+    private func recordWrong() {
+        let count = lockStore.consecutiveWrongCount + 1
+        if count >= Self.maxConsecutiveWrong {
+            lockStore.consecutiveWrongCount = 0
+            lockStore.lockedUntil = now().addingTimeInterval(Self.lockDuration)
+        } else {
+            lockStore.consecutiveWrongCount = count
+        }
     }
 
     private func nextProblem(differentFrom current: ParentalGateProblem) -> ParentalGateProblem {
