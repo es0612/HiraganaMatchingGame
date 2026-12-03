@@ -225,6 +225,10 @@ struct ParentalGateViewModelTests {
         store.lockedUntil = clock.now.addingTimeInterval(3600)
         let viewModel = makeViewModel(alternating, store: store, clock: clock)
         #expect(viewModel.remainingLockSeconds() == 30)
+        clock.advance(29)
+        #expect(viewModel.remainingLockSeconds() == 1)
+        clock.advance(1)
+        #expect(viewModel.isLocked == false)
     }
 
     // MARK: - Minor (#143)

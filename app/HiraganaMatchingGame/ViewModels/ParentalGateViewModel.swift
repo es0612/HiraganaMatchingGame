@@ -54,8 +54,14 @@ final class ParentalGateViewModel {
 
     /// ロックの残りの秒数（切り上げ）。ロックなし・明けたら 0。時計を戻されても最長 `lockDuration`
     func remainingLockSeconds() -> Int {
-        guard let lockedUntil = lockStore.lockedUntil else { return 0 }
-        let remaining = min(lockedUntil.timeIntervalSince(now()), Self.lockDuration)
+        guard var lockedUntil = lockStore.lockedUntil else { return 0 }
+        let current = now()
+        if lockedUntil.timeIntervalSince(current) > Self.lockDuration {
+            // 時計を戻されたときは、終わりの時刻そのものを今から 30 秒後に引き寄せる（表示だけ 30 にしない）
+            lockedUntil = current.addingTimeInterval(Self.lockDuration)
+            lockStore.lockedUntil = lockedUntil
+        }
+        let remaining = lockedUntil.timeIntervalSince(current)
         guard remaining > 0 else {
             lockStore.lockedUntil = nil
             return 0
