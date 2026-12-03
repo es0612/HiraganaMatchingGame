@@ -44,6 +44,7 @@ enum AccessibilityText {
     static let parentalGateWrong = "ちがいます。べつの もんだいです"
     static let parentalGateDelete = "消す"
     static let parentalGateSubmit = "OK"
+    static let parentalGateAnswerLabel = "こたえ"
 
     /// 3 回続けてまちがえたときの文（#143）
     static func parentalGateLocked(seconds: Int) -> String {

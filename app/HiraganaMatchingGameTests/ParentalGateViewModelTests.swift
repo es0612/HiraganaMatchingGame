@@ -222,4 +222,41 @@ struct ParentalGateViewModelTests {
         let viewModel = makeViewModel(alternating, store: store, clock: clock)
         #expect(viewModel.remainingLockSeconds() == 30)
     }
+
+    // MARK: - Minor (#143)
+
+    @Test("まちがえたあと数字を入れ直すと、まちがいの文を消す")
+    func typingClearsWrongMessage() {
+        let viewModel = makeViewModel(alternating)
+        answerWrong(viewModel)
+        #expect(viewModel.showsWrongMessage == true)
+        viewModel.tapDigit(1)
+        #expect(viewModel.showsWrongMessage == false)
+    }
+
+    @Test("通ったら「おうちのひとを よんでね」の読み上げを止める")
+    func passingStopsSpeech() {
+        let speech = RecordingSpeech()
+        let viewModel = makeViewModel([(12, 7)], speech: speech)
+        #expect(answerCorrect(viewModel) == true)
+        #expect(speech.stopCount == 1)
+    }
+
+    @Test("まちがえたときに VoiceOver で読む文。3 回目はロックの文")
+    func wrongAnnouncementText() {
+        let viewModel = makeViewModel(alternating)
+        answerWrong(viewModel)
+        #expect(viewModel.wrongAnnouncement() == AccessibilityText.parentalGateWrong)
+        answerWrong(viewModel)
+        answerWrong(viewModel)
+        #expect(viewModel.wrongAnnouncement() == AccessibilityText.parentalGateLocked(seconds: 30))
+    }
+
+    @Test("乱数が同じ組しか返さなくても、まちがえたあと止まらない")
+    func nextProblemGivesUpAfterRetries() {
+        let viewModel = makeViewModel([(12, 7)])
+        answerWrong(viewModel)
+        #expect(viewModel.problem == ParentalGateProblem(lhs: 12, rhs: 7))
+        #expect(viewModel.input.isEmpty)
+    }
 }

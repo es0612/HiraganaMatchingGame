@@ -18,6 +18,7 @@ final class ParentalGateViewModel {
     /// 続けてこの回数まちがえるとロックする（PO 判断 2026-12-03、#143）
     static let maxConsecutiveWrong = 3
     static let lockDuration: TimeInterval = 30
+    private static let maxProblemRetries = 10
 
     private(set) var problem: ParentalGateProblem
     private(set) var input = ""
@@ -65,11 +66,13 @@ final class ParentalGateViewModel {
     func tapDigit(_ digit: Int) {
         guard !isLocked, (0 ... 9).contains(digit), input.count < Self.maxDigits else { return }
         input += String(digit)
+        showsWrongMessage = false
     }
 
     func deleteDigit() {
         guard !input.isEmpty else { return }
         input.removeLast()
+        showsWrongMessage = false
     }
 
     /// 正解なら true。まちがいは回数を数え、入力を空にし、前と違う式に替えて false。空・ロック中なら何もせず false
@@ -77,6 +80,7 @@ final class ParentalGateViewModel {
         guard !isLocked, let value = Int(input) else { return false }
         if value == problem.answer {
             lockStore.consecutiveWrongCount = 0
+            audioService.stopSpeaking()
             return true
         }
         recordWrong()
@@ -84,6 +88,11 @@ final class ParentalGateViewModel {
         showsWrongMessage = true
         problem = nextProblem(differentFrom: problem)
         return false
+    }
+
+    /// まちがえたときに VoiceOver で読む文。ロックがかかったらロックの文
+    func wrongAnnouncement() -> String {
+        isLocked ? AccessibilityText.parentalGateLocked(seconds: remainingLockSeconds()) : AccessibilityText.parentalGateWrong
     }
 
     func announce() async {
@@ -100,9 +109,10 @@ final class ParentalGateViewModel {
         }
     }
 
+    /// 前と違う式を最大 `maxProblemRetries` 回まで選び直す。乱数が同じ組しか返さなくても止まらない
     private func nextProblem(differentFrom current: ParentalGateProblem) -> ParentalGateProblem {
         var candidate = current
-        while candidate == current {
+        for _ in 0 ..< Self.maxProblemRetries where candidate == current {
             let (lhs, rhs) = makeOperands()
             candidate = ParentalGateProblem(lhs: lhs, rhs: rhs)
         }

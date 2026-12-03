@@ -50,4 +50,9 @@ struct AccessibilityTextTests {
         #expect(AccessibilityText.parentalGateLocked(seconds: 30) == "まちがいが つづいたので、30 びょう まってね")
         #expect(AccessibilityText.parentalGateLocked(seconds: 1) == "まちがいが つづいたので、1 びょう まってね")
     }
+
+    @Test("保護者ゲートの入力欄は「こたえ」と読む (#143)")
+    func parentalGateAnswerLabel() {
+        #expect(AccessibilityText.parentalGateAnswerLabel == "こたえ")
+    }
 }

@@ -239,6 +239,11 @@ class AudioManager: ObservableObject {
         stopBackgroundMusic()
     }
     
+    /// 読み上げだけを止める（#143）
+    func stopSpeaking() {
+        speechSynthesizer.stopSpeaking()
+    }
+    
     func pauseAllAudio() {
         speechSynthesizer.pauseSpeaking()
         // Note: AudioPlayer and others don't have pause functionality
