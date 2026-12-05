@@ -1,7 +1,7 @@
 // Gemini で作ったキャラの絵から、Vision で背景を抜いた PNG を作る（#74）
 //
 // 使い方:
-//   swift scripts/design/cutout-foreground.swift <入力> <出力> [--trim] [--size N] [--background RRGGBB]
+//   swift scripts/design/cutout-foreground.swift <入力> <出力> [--trim | --crop X,Y,S | --background RRGGBB] [--size N]
 //
 //   --trim        透明でない範囲で切り、長いほうの辺 ÷ 0.92 を 1 辺とする正方形の枠に置く。
 //                 横は中央、縦は足元（範囲の下端）を枠の下から 4% の位置にそろえる。
@@ -44,7 +44,7 @@ while let argument = arguments.next() {
     default: positional.append(argument)
     }
 }
-guard positional.count == 2 else { fail("使い方: cutout-foreground.swift <入力> <出力> [--trim] [--size N] [--background RRGGBB]") }
+guard positional.count == 2 else { fail("使い方: cutout-foreground.swift <入力> <出力> [--trim | --crop X,Y,S | --background RRGGBB] [--size N]") }
 if [trim, background != nil, crop != nil].filter({ $0 }).count > 1 { fail("--trim・--crop・--background はどれか 1 つだけ") }
 
 let inputURL = URL(fileURLWithPath: positional[0])
@@ -73,7 +73,7 @@ func fillEnclosedHoles(in masked: CIImage, original: CIImage) -> CIImage {
     context.render(masked, toBitmap: &pixels, rowBytes: width * 4, bounds: extent, format: .RGBA8, colorSpace: sRGB)
     context.render(original, toBitmap: &source, rowBytes: width * 4, bounds: extent, format: .RGBA8, colorSpace: sRGB)
 
-    // 背景の色は元の絵の外周の中央値
+    // 背景の色は元の絵の上下の行の中央値（Gemini の絵は背景が一色で、上下の行はほぼ背景だけ）
     var border: [(Int, Int, Int)] = []
     for column in 0 ..< width { for row in [0, height - 1] { let i = (row * width + column) * 4; border.append((Int(source[i]), Int(source[i + 1]), Int(source[i + 2]))) } }
     func median(_ values: [Int]) -> Int { values.sorted()[values.count / 2] }

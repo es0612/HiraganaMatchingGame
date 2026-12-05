@@ -2,7 +2,7 @@
 import Testing
 import UIKit
 
-/// もっちーの画像（#74 PR2）。切り抜きと正規化は scripts/design/cutout-foreground.swift --trim --size 900
+/// もっちーの画像（#74 PR2）。切り抜きは scripts/design/cutout-foreground.swift（表情は mocchi-expressions.sh の --crop、カードを持つ姿は --trim。どちらも --size 900）
 struct MocchiAssetTests {
     static let characterAssets = MocchiExpression.allCases.map(\.assetName) + [MocchiArt.holdingCard]
 
@@ -31,15 +31,14 @@ struct MocchiAssetTests {
         #expect(abs(footMargin - 0.04) <= 0.01, "\(name) の足元の余白 \(footMargin)")
     }
 
-    @Test("カードの「あ」の輪の中は透けていない（Vision が閉じた部分を背景として抜くため、スクリプトが埋める）")
-    func holdingCardLetterLoopIsOpaque() throws {
-        // 原画の輪の中心 (338, 427) を --trim --size 900 の座標に直した位置（scripts/design/cutout-foreground.swift の bounds 202 184 620 636 から）
-        let alpha = try AlphaMap(name: MocchiArt.holdingCard)
-        for column in 222 ... 226 {
-            for row in 350 ... 354 {
-                #expect(alpha.value(column: column, row: row) == 255, "(\(column), \(row))")
-            }
-        }
+    /// Vision は絵の中の閉じた部分（「あ」の輪の中など）も背景として抜くことがあり、スクリプトが元の絵で埋める。
+    /// 埋める前の「あ」の輪は 2,419px、残してよい手と体のすき間（本物の背景）は 233px だった（900px の画像で）。
+    /// 座標を決め打ちしないので、絵を作り直してもこのテストはそのまま効く
+    @Test("絵の中に閉じた大きな透明部分がない（「あ」の輪の中などが透けていない）", arguments: characterAssets)
+    func noLargeEnclosedTransparentRegion(name: String) throws {
+        let alpha = try AlphaMap(name: name)
+        let largest = alpha.enclosedTransparentRegionSizes().max() ?? 0
+        #expect(largest < 1000, "\(name) の閉じた透明部分 \(largest)px")
     }
 
     @Test("表情の名前と画像の名前の対応、アイコンの絵")
@@ -77,5 +76,33 @@ private struct AlphaMap {
     /// row 0 が画像の上端
     func value(column: Int, row: Int) -> UInt8 {
         pixels[(row * size + column) * 4 + 3]
+    }
+
+    /// ほぼ透明（alpha 8 以下）な部分のうち、画像の縁につながっていないものの大きさ（px）
+    func enclosedTransparentRegionSizes() -> [Int] {
+        let count = size * size
+        var seen = [Bool](repeating: false, count: count)
+        var sizes: [Int] = []
+        for start in 0 ..< count where !seen[start] && pixels[start * 4 + 3] <= 8 {
+            var stack = [start]
+            seen[start] = true
+            var regionSize = 0
+            var touchesEdge = false
+            while let index = stack.popLast() {
+                regionSize += 1
+                let column = index % size, row = index / size
+                if column == 0 || row == 0 || column == size - 1 || row == size - 1 { touchesEdge = true }
+                for (x, y) in [(column + 1, row), (column - 1, row), (column, row + 1), (column, row - 1)]
+                    where (0 ..< size).contains(x) && (0 ..< size).contains(y) {
+                    let next = y * size + x
+                    if !seen[next], pixels[next * 4 + 3] <= 8 {
+                        seen[next] = true
+                        stack.append(next)
+                    }
+                }
+            }
+            if !touchesEdge { sizes.append(regionSize) }
+        }
+        return sizes
     }
 }
