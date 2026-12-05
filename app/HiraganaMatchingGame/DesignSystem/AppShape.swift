@@ -1,0 +1,18 @@
+import SwiftUI
+
+/// 角丸は大・中・小の 3 段階にそろえる（#74）
+enum AppRadius {
+    /// 画面の大きなカード・シート
+    static let large: CGFloat = 28
+    /// 選択肢のカード・ボタン
+    static let medium: CGFloat = 18
+    /// 小さなバッジ・タグ
+    static let small: CGFloat = 12
+}
+
+extension View {
+    /// 影は 1 種類だけ。下方向の、ぼかしの少ない影（フラットな絵柄に合わせる。#74）
+    func appCardShadow() -> some View {
+        shadow(color: AppPalette.ink.color.opacity(0.18), radius: 2, x: 0, y: 4)
+    }
+}
