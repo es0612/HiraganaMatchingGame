@@ -64,6 +64,8 @@ struct LaunchView: View {
                 }
             }
         }
+        // ContentView の上限は NavigationStack にだけ付いていて、起動画面には届かない
+        .appTextSizeLimit()
     }
     
     private func mocchi(size: CGFloat) -> some View {
