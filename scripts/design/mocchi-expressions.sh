@@ -13,6 +13,7 @@ ASSET_DIR=app/HiraganaMatchingGame/Assets.xcassets/Mocchi
 CUTOUT=scripts/design/cutout-foreground.swift
 EXPRESSIONS=(normal:MocchiNormal happy:MocchiHappy cheer:MocchiCheer think:MocchiThink)
 WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
 
 BOUNDS=""
 for pair in "${EXPRESSIONS[@]}"; do
