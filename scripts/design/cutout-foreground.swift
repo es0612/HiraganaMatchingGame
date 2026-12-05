@@ -62,6 +62,77 @@ do {
 } catch { fail("切り抜きに失敗: \(error)") }
 var image = CIImage(cvPixelBuffer: maskedBuffer)
 
+/// Vision は、絵の中の閉じた部分（「あ」の輪の中など）も背景として抜くことがある。
+/// 外の縁からつながっていない透明な部分のうち、元の色が背景の色と違うものを、元の絵で埋める。
+/// 背景と同じ色の部分（手と体のすき間など、本当に背景が見えている所）は透明のまま残す。
+func fillEnclosedHoles(in masked: CIImage, original: CIImage) -> CIImage {
+    let extent = masked.extent.integral
+    let width = Int(extent.width), height = Int(extent.height)
+    var pixels = [UInt8](repeating: 0, count: width * height * 4)
+    var source = [UInt8](repeating: 0, count: width * height * 4)
+    context.render(masked, toBitmap: &pixels, rowBytes: width * 4, bounds: extent, format: .RGBA8, colorSpace: sRGB)
+    context.render(original, toBitmap: &source, rowBytes: width * 4, bounds: extent, format: .RGBA8, colorSpace: sRGB)
+
+    // 背景の色は元の絵の外周の中央値
+    var border: [(Int, Int, Int)] = []
+    for column in 0..<width { for row in [0, height - 1] { let i = (row * width + column) * 4; border.append((Int(source[i]), Int(source[i + 1]), Int(source[i + 2]))) } }
+    func median(_ values: [Int]) -> Int { values.sorted()[values.count / 2] }
+    let background = (median(border.map(\.0)), median(border.map(\.1)), median(border.map(\.2)))
+
+    func isClear(_ index: Int) -> Bool { pixels[index * 4 + 3] < 250 }
+    var reached = [Bool](repeating: false, count: width * height)
+    var stack: [Int] = []
+    func visit(_ index: Int) { if isClear(index), !reached[index] { reached[index] = true; stack.append(index) } }
+    for column in 0..<width { visit(column); visit((height - 1) * width + column) }
+    for row in 0..<height { visit(row * width); visit(row * width + width - 1) }
+    func neighbors(_ index: Int) -> [Int] {
+        let column = index % width, row = index / width
+        return [(1, 0), (-1, 0), (0, 1), (0, -1)].compactMap { delta in
+            let x = column + delta.0, y = row + delta.1
+            return (0..<width).contains(x) && (0..<height).contains(y) ? y * width + x : nil
+        }
+    }
+    while let index = stack.popLast() { neighbors(index).forEach(visit) }
+
+    var grouped = [Bool](repeating: false, count: width * height)
+    for start in 0..<(width * height) where isClear(start) && !reached[start] && !grouped[start] {
+        var hole = [start]
+        var cursor = 0
+        grouped[start] = true
+        while cursor < hole.count {
+            for next in neighbors(hole[cursor]) where isClear(next) && !reached[next] && !grouped[next] {
+                grouped[next] = true
+                hole.append(next)
+            }
+            cursor += 1
+        }
+        // 色は完全に透明な画素だけで見る（ふちの半透明の画素は、まわりの白や黄色が混ざる）
+        let core = hole.filter { pixels[$0 * 4 + 3] <= 8 }
+        guard !core.isEmpty else { continue }
+        let count = Double(core.count)
+        let red = core.reduce(0.0) { $0 + Double(source[$1 * 4]) } / count
+        let green = core.reduce(0.0) { $0 + Double(source[$1 * 4 + 1]) } / count
+        let blue = core.reduce(0.0) { $0 + Double(source[$1 * 4 + 2]) } / count
+        let distance = ((red - Double(background.0)) * (red - Double(background.0)) + (green - Double(background.1)) * (green - Double(background.1))
+            + (blue - Double(background.2)) * (blue - Double(background.2))).squareRoot()
+        guard distance > 60 else {
+            FileHandle.standardError.write(Data("kept hole \(hole.count)px (背景との色の差 \(Int(distance)))\n".utf8))
+            continue
+        }
+        for index in hole {
+            pixels[index * 4] = source[index * 4]
+            pixels[index * 4 + 1] = source[index * 4 + 1]
+            pixels[index * 4 + 2] = source[index * 4 + 2]
+            pixels[index * 4 + 3] = 255
+        }
+        FileHandle.standardError.write(Data("filled hole \(hole.count)px (背景との色の差 \(Int(distance)))\n".utf8))
+    }
+    return CIImage(bitmapData: Data(pixels), bytesPerRow: width * 4, size: CGSize(width: width, height: height), format: .RGBA8, colorSpace: sRGB)
+        .transformed(by: CGAffineTransform(translationX: extent.minX, y: extent.minY))
+}
+guard let original = CIImage(contentsOf: inputURL) else { fail("入力を読めない: \(inputURL.path)") }
+image = fillEnclosedHoles(in: image, original: original)
+
 // ふちの 2px には元の背景の青が混ざる（白の上に置くと青い輪に見える）。透明でない範囲を 2px 内側に縮めて落とす
 let alphaAsGray = CIFilter.colorMatrix()
 alphaAsGray.inputImage = image

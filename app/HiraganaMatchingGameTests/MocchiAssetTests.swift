@@ -31,6 +31,17 @@ struct MocchiAssetTests {
         #expect(abs(footMargin - 0.04) <= 0.01, "\(name) の足元の余白 \(footMargin)")
     }
 
+    @Test("カードの「あ」の輪の中は透けていない（Vision が閉じた部分を背景として抜くため、スクリプトが埋める）")
+    func holdingCardLetterLoopIsOpaque() throws {
+        // 原画の輪の中心 (338, 427) を --trim --size 900 の座標に直した位置（scripts/design/cutout-foreground.swift の bounds 202 184 620 636 から）
+        let alpha = try AlphaMap(name: MocchiArt.holdingCard)
+        for column in 222...226 {
+            for row in 350...354 {
+                #expect(alpha.value(column: column, row: row) == 255, "(\(column), \(row))")
+            }
+        }
+    }
+
     @Test("表情の名前と画像の名前の対応、アイコンの絵")
     func assetNames() {
         #expect(MocchiExpression.happy.assetName == "MocchiHappy")
