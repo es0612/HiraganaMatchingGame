@@ -6,10 +6,12 @@
 //   --trim        透明でない範囲で切り、長いほうの辺 ÷ 0.92 を 1 辺とする正方形の枠に置く。
 //                 横は中央、縦は足元（範囲の下端）を枠の下から 4% の位置にそろえる。
 //                 表情を切り替えても、大きさと立ち位置が跳ねないようにするため。
+//   --crop X,Y,S  入力の左上を原点とした (X, Y) から S×S の正方形で切る。表情違いの絵を、共通の枠で切って
+//                 大きさと立ち位置をそろえるときに使う（枠は各絵の bounds の和から scripts/design/mocchi-expressions.sh が決める）
 //   --size N      最後に N×N に縮める
 //   --background  抜いた絵をその色の上に重ね、透明なしで書き出す（ダークのアイコン用。--trim とは一緒に使わない）
 //
-// 前景が見つからないときは終了コード 1。
+// ふちは 2px 内側に縮める（元の背景の色が混ざるため）。前景が見つからないときは終了コード 1。抜いた直後の透明でない範囲を `bounds X Y W H`（左上が原点）で標準出力に出す。
 import CoreImage
 import CoreImage.CIFilterBuiltins
 import Foundation
@@ -24,6 +26,7 @@ var positional: [String] = []
 var trim = false
 var size: Int?
 var background: String?
+var crop: (x: Int, y: Int, side: Int)?
 var arguments = CommandLine.arguments.dropFirst().makeIterator()
 while let argument = arguments.next() {
     switch argument {
@@ -34,11 +37,15 @@ while let argument = arguments.next() {
     case "--background":
         guard let value = arguments.next(), value.count == 6, UInt32(value, radix: 16) != nil else { fail("--background は RRGGBB") }
         background = value
+    case "--crop":
+        let parts = (arguments.next() ?? "").split(separator: ",").compactMap { Int($0) }
+        guard parts.count == 3, parts[2] > 0 else { fail("--crop は X,Y,S") }
+        crop = (parts[0], parts[1], parts[2])
     default: positional.append(argument)
     }
 }
 guard positional.count == 2 else { fail("使い方: cutout-foreground.swift <入力> <出力> [--trim] [--size N] [--background RRGGBB]") }
-if trim, background != nil { fail("--trim と --background は一緒に使わない") }
+if [trim, background != nil, crop != nil].filter({ $0 }).count > 1 { fail("--trim・--crop・--background はどれか 1 つだけ") }
 
 let inputURL = URL(fileURLWithPath: positional[0])
 let outputURL = URL(fileURLWithPath: positional[1])
@@ -54,6 +61,23 @@ do {
     maskedBuffer = try observation.generateMaskedImage(ofInstances: observation.allInstances, from: handler, croppedToInstancesExtent: false)
 } catch { fail("切り抜きに失敗: \(error)") }
 var image = CIImage(cvPixelBuffer: maskedBuffer)
+
+// ふちの 2px には元の背景の青が混ざる（白の上に置くと青い輪に見える）。透明でない範囲を 2px 内側に縮めて落とす
+let alphaAsGray = CIFilter.colorMatrix()
+alphaAsGray.inputImage = image
+alphaAsGray.rVector = CIVector(x: 0, y: 0, z: 0, w: 1)
+alphaAsGray.gVector = CIVector(x: 0, y: 0, z: 0, w: 1)
+alphaAsGray.bVector = CIVector(x: 0, y: 0, z: 0, w: 1)
+alphaAsGray.aVector = CIVector(x: 0, y: 0, z: 0, w: 0)
+alphaAsGray.biasVector = CIVector(x: 0, y: 0, z: 0, w: 1)
+let erode = CIFilter.morphologyMinimum()
+erode.inputImage = alphaAsGray.outputImage!.clampedToExtent()
+erode.radius = 2
+let blend = CIFilter.blendWithMask()
+blend.inputImage = image
+blend.backgroundImage = CIImage(color: .clear).cropped(to: image.extent)
+blend.maskImage = erode.outputImage!.cropped(to: image.extent)
+image = blend.outputImage!.cropped(to: image.extent)
 
 /// alpha が 8 より大きい画素の範囲（Core Image の座標。原点は左下）
 func opaqueBounds(of image: CIImage) -> CGRect {
@@ -74,8 +98,20 @@ func opaqueBounds(of image: CIImage) -> CGRect {
                   width: CGFloat(maxX - minX + 1), height: CGFloat(maxY - minY + 1))
 }
 
+let bounds = opaqueBounds(of: image)
+let imageHeight = image.extent.height
+print("bounds \(Int(bounds.minX)) \(Int(imageHeight - bounds.maxY)) \(Int(bounds.width)) \(Int(bounds.height))")
+
+if let crop {
+    // 左上が原点の (x, y) を Core Image の座標（左下が原点）に直す。入力の外にはみ出した部分は透明
+    let side = CGFloat(crop.side)
+    let region = CGRect(x: CGFloat(crop.x), y: imageHeight - CGFloat(crop.y) - side, width: side, height: side)
+    image = image.composited(over: CIImage(color: .clear).cropped(to: region))
+        .cropped(to: region)
+        .transformed(by: CGAffineTransform(translationX: -region.minX, y: -region.minY))
+}
+
 if trim {
-    let bounds = opaqueBounds(of: image)
     let side = (max(bounds.width, bounds.height) / 0.92).rounded(.up)
     let footMargin = (side * 0.04).rounded()
     let offsetX = (side - bounds.width) / 2 - bounds.minX
