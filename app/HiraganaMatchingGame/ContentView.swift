@@ -156,6 +156,7 @@ struct ContentView: View {
                 }
             }
         }
+        .appLightAppearance()
         .onChange(of: scenePhase) { _, newPhase in
             // audioService は設定読み込みまで nil なので、実体の shared に直接渡す（#20）
             AudioService.shared.handleScenePhaseChange(newPhase)
