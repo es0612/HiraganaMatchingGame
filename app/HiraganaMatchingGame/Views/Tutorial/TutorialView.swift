@@ -82,6 +82,7 @@ struct TutorialView: View {
             .padding()
         }
         .appTextSizeLimit()
+        .appLightAppearance()
         .onAppear {
             withAnimation(.easeInOut(duration: 0.8)) {
                 showAnimation = true
