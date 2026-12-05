@@ -118,7 +118,10 @@ struct ContentView: View {
             .appTextSizeLimit()
             .opacity(showLaunchScreen ? 0 : 1)
             .sheet(isPresented: $showTutorial) {
-                TutorialView(isPresented: $showTutorial)
+                TutorialView(isPresented: $showTutorial, entry: .firstLaunch) {
+                    // 練習の 1 問を解いたら、レベル選択に戻らずレベル 1 に入る（#74 PR3）
+                    currentScreen = .game(level: 1)
+                }
                     .onDisappear {
                         userSettings?.markTutorialAsCompleted()
                         do {

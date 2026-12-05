@@ -6,299 +6,217 @@
 
 import SwiftUI
 
+/// チュートリアルをどこから開いたか（#74 PR3）
+enum TutorialEntry {
+    /// 初めての起動。終わりのボタンでレベル 1 のゲームに入る
+    case firstLaunch
+    /// 設定の「チュートリアルを見る」。終わりのボタンで閉じるだけ
+    case settings
+    
+    var finishTitle: String {
+        switch self {
+        case .firstLaunch: AccessibilityText.tutorialPlay
+        case .settings: AccessibilityText.tutorialClose
+        }
+    }
+    
+    var startsGame: Bool {
+        self == .firstLaunch
+    }
+}
+
+/// チュートリアルの動きの値。「視差効果を減らす」がオンなら動かさない（#74）
+enum TutorialAnimation {
+    /// 正解したときのもっちーの大きさ（1.0 = 等倍）
+    static func bounceScale(reduceMotion: Bool) -> CGFloat {
+        reduceMotion ? 1.0 : 1.15
+    }
+    
+    /// まちがえたカードを左右にゆらす幅（pt）
+    static func shakeOffset(reduceMotion: Bool) -> CGFloat {
+        reduceMotion ? 0 : 8
+    }
+}
+
+/// もっちーと一緒に練習の 1 問を解くチュートリアル（#74 PR3）。
+/// 上は sky の帯（もっちーと吹き出し）、下は skyLight の地（選択肢・終わりのボタン）。
+/// もっちーは帯の青の上にだけ置き、白い地に触れさせない（白い体が白に溶けるため）
 struct TutorialView: View {
     @Binding var isPresented: Bool
-    @State private var currentStep = 0
-    @State private var showAnimation = false
-    @Environment(\.colorScheme) var colorScheme
+    let entry: TutorialEntry
+    let onPlay: () -> Void
     
-    private let tutorialSteps = [
-        TutorialStep(
-            title: "ひらがなゲームへようこそ！",
-            description: "楽しくひらがなを覚えましょう！",
-            imageName: "🎌",
-            subtitle: "文字と絵を合わせて遊びます"
-        ),
-        TutorialStep(
-            title: "ひらがなを見てみよう",
-            description: "画面に表示されるひらがなの文字を覚えてね",
-            imageName: "あ",
-            subtitle: "大きく表示される文字を確認しよう"
-        ),
-        TutorialStep(
-            title: "音を聞いてみよう",
-            description: "スピーカーボタンを押すと音が聞こえるよ",
-            imageName: "🔊",
-            subtitle: "何度でも聞き直せます"
-        ),
-        TutorialStep(
-            title: "正しい絵を選ぼう",
-            description: "ひらがなに合う絵をタップして選んでね",
-            imageName: "🐜",
-            subtitle: "「あ」なら「ありさん（蟻）」を選ぼう"
-        ),
-        TutorialStep(
-            title: "星を集めよう",
-            description: "正解すると星がもらえるよ！",
-            imageName: "⭐",
-            subtitle: "星を集めて新しいレベルを解放しよう"
-        ),
-        TutorialStep(
-            title: "さあ、始めよう！",
-            description: "準備完了！楽しく学習しましょう",
-            imageName: "🎯",
-            subtitle: "がんばって！"
-        )
-    ]
+    /// シートを開くたびに作り直されるので、2 回目に開いても出題から始まる
+    @State private var viewModel = TutorialViewModel(audioService: .shared)
+    @State private var shakingChoiceID: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    
+    init(isPresented: Binding<Bool>, entry: TutorialEntry = .settings, onPlay: @escaping () -> Void = {}) {
+        _isPresented = isPresented
+        self.entry = entry
+        self.onPlay = onPlay
+    }
     
     var body: some View {
-        ZStack {
-            // 背景
-            LinearGradient(
-                colors: [
-                    Color.pink.opacity(0.1),
-                    Color.orange.opacity(0.1),
-                    Color.yellow.opacity(0.1)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            .ignoresSafeArea()
-            
-            VStack(spacing: 30) {
-                // プログレスバー
-                progressBar
-                
-                Spacer()
-                
-                // メインコンテンツ
-                tutorialContent
-                
-                Spacer()
-                
-                // コントロールボタン
-                controlButtons
+        GeometryReader { geometry in
+            let mocchiSize = min(min(geometry.size.width, geometry.size.height) * 0.32, 160)
+            // 縦に収まらないとき（横向きの SE など）は、帯を左、選択肢を右に並べる
+            ViewThatFits(in: .vertical) {
+                VStack(spacing: 0) {
+                    stage(mocchiSize: mocchiSize)
+                    answers
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                HStack(spacing: 0) {
+                    stage(mocchiSize: mocchiSize)
+                    answers
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
-            .padding()
+        }
+        .background(AppPalette.skyLight.color.ignoresSafeArea())
+        .overlay(alignment: .topTrailing) {
+            dismissButton
+        }
+        .task {
+            await viewModel.announce()
         }
         .appTextSizeLimit()
         .appLightAppearance()
-        .onAppear {
-            withAnimation(.easeInOut(duration: 0.8)) {
-                showAnimation = true
-            }
-        }
     }
     
-    private var progressBar: some View {
-        VStack(spacing: 12) {
-            HStack {
-                Text("チュートリアル")
-                    .font(.headline)
-                    .fontWeight(.medium)
-                Spacer()
-                Text("\(currentStep + 1) / \(tutorialSteps.count)")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-            
-            ProgressView(value: Double(currentStep + 1), total: Double(tutorialSteps.count))
-                .progressViewStyle(LinearProgressViewStyle(tint: .pink))
-                .scaleEffect(y: 2)
+    // MARK: - 上の帯（もっちーと吹き出し）
+    
+    private func stage(mocchiSize: CGFloat) -> some View {
+        HStack(spacing: 12) {
+            MocchiView(expression: viewModel.expression, size: mocchiSize)
+                .scaleEffect(
+                    viewModel.phase == .praise ? TutorialAnimation.bounceScale(reduceMotion: reduceMotion) : 1.0
+                )
+                .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.5), value: viewModel.phase)
+            bubble
         }
+        .padding(.horizontal, 16)
+        .padding(.top, 52)
+        .padding(.bottom, 20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(AppPalette.sky.color.ignoresSafeArea(edges: [.top, .leading]))
     }
     
-    private var tutorialContent: some View {
-        let step = tutorialSteps[currentStep]
-        
-        return VStack(spacing: 25) {
-            // アイコン/文字表示
-            ZStack {
-                Circle()
-                    .fill(
-                        LinearGradient(
-                            colors: [Color.white, Color.pink.opacity(0.1)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .stroke(
-                        LinearGradient(
-                            colors: [Color.pink.opacity(0.6), Color.orange.opacity(0.4)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 3
-                    )
-                    .frame(width: 160, height: 160)
-                    .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
-                
-                if step.imageName.count == 1 {
-                    // ひらがな文字の場合
-                    Text(step.imageName)
-                        .font(.system(size: 80, weight: .bold, design: .rounded))
-                        .foregroundColor(.black)
-                } else {
-                    // 絵文字の場合
-                    Text(step.imageName)
-                        .font(.system(size: 70))
-                }
+    private var bubble: some View {
+        HStack(spacing: 8) {
+            Text(viewModel.bubbleText)
+                .font(AppFont.rounded(.title2))
+                .foregroundStyle(AppPalette.ink.color)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("tutorial.bubble")
+            Button {
+                Task { await viewModel.replay() }
+            } label: {
+                Image(systemName: "speaker.wave.2.fill")
+                    .font(AppFont.rounded(.title2))
+                    .foregroundStyle(AppPalette.skyDeep.color)
+                    .frame(minWidth: 44, minHeight: 44)
             }
-            .scaleEffect(showAnimation ? 1.0 : 0.5)
-            .rotationEffect(.degrees(showAnimation ? 0 : -180))
-            .animation(.spring(response: 0.8, dampingFraction: 0.6), value: showAnimation)
-            .animation(.spring(response: 0.6, dampingFraction: 0.7), value: currentStep)
-            
-            // タイトルと説明
-            VStack(spacing: 12) {
-                Text(step.title)
-                    .font(.title2)
-                    .fontWeight(.bold)
-                    .foregroundColor(.primary)
-                    .multilineTextAlignment(.center)
-                
-                Text(step.description)
-                    .font(.body)
-                    .foregroundColor(.primary.opacity(0.8))
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal)
-                
-                Text(step.subtitle)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal)
-            }
-            .opacity(showAnimation ? 1.0 : 0.0)
-            .offset(y: showAnimation ? 0 : 20)
-            .animation(.easeInOut(duration: 0.6).delay(0.3), value: showAnimation)
+            .accessibilityLabel(AccessibilityText.tutorialReplay)
+            .accessibilityIdentifier("tutorial.replay")
         }
+        .padding(.leading, 16)
+        .padding(.trailing, 8)
+        .padding(.vertical, 8)
+        .background(AppPalette.white.color, in: RoundedRectangle(cornerRadius: AppRadius.large))
     }
     
-    private var controlButtons: some View {
-        HStack(spacing: 20) {
-            // スキップボタン
-            Button(action: {
-                withAnimation(.easeInOut(duration: 0.3)) {
-                    isPresented = false
-                }
-                // ハプティクスフィードバック
-                let impactFeedback = UIImpactFeedbackGenerator(style: .light)
-                impactFeedback.impactOccurred()
-            }) {
-                Text("スキップ")
-                    .font(.body)
-                    .fontWeight(.medium)
-                    .foregroundColor(.secondary)
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 12)
-                    .background(
-                        RoundedRectangle(cornerRadius: 25)
-                            .stroke(Color.secondary.opacity(0.3), lineWidth: 1.5)
-                    )
-            }
-            
-            Spacer()
-            
-            // 戻る/次へボタン
-            HStack(spacing: 15) {
-                if currentStep > 0 {
-                    Button(action: previousStep) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "chevron.left")
-                                .font(.caption)
-                            Text("戻る")
-                                .font(.body)
-                                .fontWeight(.medium)
-                        }
-                        .foregroundColor(.blue)
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 12)
-                        .background(
-                            RoundedRectangle(cornerRadius: 25)
-                                .stroke(Color.blue.opacity(0.3), lineWidth: 1.5)
-                        )
-                    }
-                }
-                
-                Button(action: nextStep) {
-                    HStack(spacing: 8) {
-                        Text(currentStep == tutorialSteps.count - 1 ? "始める" : "次へ")
-                            .font(.body)
-                            .fontWeight(.medium)
-                        if currentStep < tutorialSteps.count - 1 {
-                            Image(systemName: "chevron.right")
-                                .font(.caption)
-                        }
-                    }
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 12)
-                    .background(
-                        LinearGradient(
-                            colors: [Color.pink, Color.orange],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: 25))
-                    .shadow(color: .pink.opacity(0.3), radius: 4, x: 0, y: 2)
-                }
-            }
-        }
-    }
+    // MARK: - 下の地（選択肢・終わりのボタン）
     
-    private func nextStep() {
-        // ハプティクスフィードバック
-        let impactFeedback = UIImpactFeedbackGenerator(style: .medium)
-        impactFeedback.impactOccurred()
-        
-        if currentStep < tutorialSteps.count - 1 {
-            withAnimation(.easeInOut(duration: 0.4)) {
-                showAnimation = false
-            }
-            
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                currentStep += 1
-                withAnimation(.easeInOut(duration: 0.6)) {
-                    showAnimation = true
-                }
-            }
+    @ViewBuilder
+    private var answers: some View {
+        if viewModel.phase == .praise {
+            finishButton
+                .padding(24)
         } else {
-            // 最後のステップ：チュートリアル終了
-            withAnimation(.easeInOut(duration: 0.3)) {
-                isPresented = false
+            HStack(spacing: 12) {
+                ForEach(viewModel.choices) { choice in
+                    choiceCard(choice)
+                }
             }
+            .padding(24)
         }
     }
     
-    private func previousStep() {
-        // ハプティクスフィードバック
-        let impactFeedback = UIImpactFeedbackGenerator(style: .light)
-        impactFeedback.impactOccurred()
-        
-        if currentStep > 0 {
-            withAnimation(.easeInOut(duration: 0.4)) {
-                showAnimation = false
+    private func choiceCard(_ choice: TutorialChoice) -> some View {
+        Button {
+            choose(choice)
+        } label: {
+            VStack(spacing: 6) {
+                Text(choice.emoji)
+                    .font(.system(size: 52))
+                Text(choice.word)
+                    .font(AppFont.rounded(.headline))
+                    .foregroundStyle(AppPalette.ink.color)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
             }
-            
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                currentStep -= 1
-                withAnimation(.easeInOut(duration: 0.6)) {
-                    showAnimation = true
-                }
+            .padding(.vertical, 14)
+            .padding(.horizontal, 8)
+            .frame(minWidth: 88)
+            .background(AppPalette.white.color, in: RoundedRectangle(cornerRadius: AppRadius.medium))
+            .appCardShadow()
+        }
+        .buttonStyle(.plain)
+        .offset(x: shakingChoiceID == choice.id ? TutorialAnimation.shakeOffset(reduceMotion: reduceMotion) : 0)
+        .accessibilityLabel(choice.word)
+        .accessibilityIdentifier("tutorial.choice.\(choice.id)")
+    }
+    
+    private var finishButton: some View {
+        Button {
+            if entry.startsGame {
+                onPlay()
+            }
+            isPresented = false
+        } label: {
+            Text(entry.finishTitle)
+                .font(AppFont.rounded(.title))
+                .foregroundStyle(AppPalette.ink.color)
+                .padding(.horizontal, 48)
+                .padding(.vertical, 16)
+                .background(AppPalette.sunny.color, in: RoundedRectangle(cornerRadius: AppRadius.medium))
+                .appCardShadow()
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("tutorial.finish")
+    }
+    
+    private var dismissButton: some View {
+        Button {
+            isPresented = false
+        } label: {
+            Image(systemName: "xmark")
+                .font(AppFont.rounded(.headline))
+                .foregroundStyle(AppPalette.ink.color)
+                .frame(width: 44, height: 44)
+                .background(AppPalette.white.color, in: Circle())
+        }
+        .padding(8)
+        .accessibilityLabel(AccessibilityText.tutorialDismiss)
+        .accessibilityIdentifier("tutorial.dismiss")
+    }
+    
+    private func choose(_ choice: TutorialChoice) {
+        if !choice.isCorrect, viewModel.phase != .praise {
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.08).repeatCount(4, autoreverses: true)) {
+                shakingChoiceID = choice.id
+            }
+            Task {
+                try? await Task.sleep(for: .milliseconds(350))
+                shakingChoiceID = nil
             }
         }
+        Task { await viewModel.choose(choice) }
     }
-}
-
-struct TutorialStep {
-    let title: String
-    let description: String
-    let imageName: String
-    let subtitle: String
 }
 
 #Preview {
-    TutorialView(isPresented: .constant(true))
+    TutorialView(isPresented: .constant(true), entry: .firstLaunch)
 }
