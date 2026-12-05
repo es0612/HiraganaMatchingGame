@@ -3,6 +3,11 @@ import Testing
 
 @Suite("VoiceOver の読み上げ文 (#34)")
 struct AccessibilityTextTests {
+    @Test("起動画面のもっちーは名前を読む (#74)")
+    func launchMocchi() {
+        #expect(AccessibilityText.launchMocchi == "もっちー")
+    }
+
     @Test("スターは獲得数と最大数を読む")
     func stars() {
         #expect(AccessibilityText.stars(0) == "スター 0こ（3こ中）")

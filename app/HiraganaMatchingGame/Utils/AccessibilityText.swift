@@ -4,6 +4,8 @@ import Foundation
 enum AccessibilityText {
     static let back = "戻る"
     static let closeHint = "ヒントを閉じる"
+    /// 起動画面のもっちー（#74）
+    static let launchMocchi = "もっちー"
 
     static func stars(_ earned: Int, total: Int = 3) -> String {
         "スター \(earned)こ（\(total)こ中）"
