@@ -3,6 +3,17 @@ import Testing
 
 @Suite("VoiceOver の読み上げ文 (#34)")
 struct AccessibilityTextTests {
+    @Test("チュートリアルの文言（#74 PR3）")
+    func tutorialTexts() {
+        #expect(AccessibilityText.tutorialQuestion == "「あ」は どれかな？")
+        #expect(AccessibilityText.tutorialRetry == "おしいね！ もういちど")
+        #expect(AccessibilityText.tutorialPraise == "できたね！")
+        #expect(AccessibilityText.tutorialPlay == "あそぶ")
+        #expect(AccessibilityText.tutorialClose == "とじる")
+        #expect(AccessibilityText.tutorialReplay == "もういちど きく")
+        #expect(AccessibilityText.tutorialDismiss == "チュートリアルを とじる")
+    }
+
     @Test("起動画面のもっちーは名前を読む (#74)")
     func launchMocchi() {
         #expect(AccessibilityText.launchMocchi == "もっちー")
