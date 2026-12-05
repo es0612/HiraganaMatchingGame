@@ -80,8 +80,8 @@
 - キャラの名前は「もっちー」（7 章）。
 
 ### 4.4 明るい表示に固定
-- 画面のいちばん外側（`ContentView` の `NavigationStack`）と、環境を引き継がないことがあるシート（`TutorialView`）に `.preferredColorScheme(.light)` を付ける。今の `appTextSizeLimit()` と同じ付け方。
-- Info.plist の `UIUserInterfaceStyle` を使う方法もあるが、pbxproj の `INFOPLIST_KEY_*` は生成される Info.plist に出ないキーがある（#20）。使うなら、ビルドした `.app` の Info.plist を `plutil -p` で確かめる。
+- 画面のいちばん外側（`ContentView` の `body` の外側の `ZStack`。`LaunchView` もこの中にある）と、環境を引き継がないことがあるシート（`TutorialView`）に `.preferredColorScheme(.light)`（`appLightAppearance()`）を付ける。
+- OS が出す起動画面とアラートも明るくするため、pbxproj に `INFOPLIST_KEY_UIUserInterfaceStyle = Light` も足す（PR1 の最終レビューの指摘）。ビルドした `.app` の Info.plist に `UIUserInterfaceStyle => "Light"` が出ること、ダークモードの端末で起動画面が白く出ることを 2026-12-05 に確かめた。`AppAppearanceTests` が Info.plist の値を検証する。
 - `colorScheme == .dark` の分岐（11 ファイル・78 か所）は、明るい表示に固定すると通らなくなる。各画面の PR で、その画面の分岐を消す。
 
 ## 5. 出す順番（PR の分け方）

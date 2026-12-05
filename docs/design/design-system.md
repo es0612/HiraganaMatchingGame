@@ -42,4 +42,5 @@
 - 新しく書く画面・書き直す画面は、`app/HiraganaMatchingGame/DesignSystem/` の共通定義を使い、`Color(red:` や `Color.pink` を直接書かない。
 - 物差し: 画面のコードに直接書いた色の行数（2026-12-05 時点で 122 行）を、PR6 の後に 0 にする。
 - 明るい表示への固定は `appLightAppearance()`。`ContentView` の外側の `ZStack` と `TutorialView` に付けている。シートを足したら、シートの中身にも付ける。
+- OS が出す起動画面とアラートは、pbxproj の `INFOPLIST_KEY_UIUserInterfaceStyle = Light` で明るくしている（`AppAppearanceTests` が検証）。
 - `colorScheme == .dark` の分岐は通らなくなった。画面を書き直すときに、その画面の分岐を消す。
