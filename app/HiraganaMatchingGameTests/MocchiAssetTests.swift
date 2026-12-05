@@ -24,8 +24,8 @@ struct MocchiAssetTests {
     @Test("足元の行がそろっている（表情を切り替えても立ち位置が跳ねない）", arguments: characterAssets)
     func feetAreAligned(name: String) throws {
         let alpha = try AlphaMap(name: name)
-        let bottomRow = try #require((0..<alpha.size).reversed().first { row in
-            (0..<alpha.size).contains { alpha.value(column: $0, row: row) > 8 }
+        let bottomRow = try #require((0 ..< alpha.size).reversed().first { row in
+            (0 ..< alpha.size).contains { alpha.value(column: $0, row: row) > 8 }
         })
         let footMargin = Double(alpha.size - 1 - bottomRow) / Double(alpha.size)
         #expect(abs(footMargin - 0.04) <= 0.01, "\(name) の足元の余白 \(footMargin)")
@@ -35,8 +35,8 @@ struct MocchiAssetTests {
     func holdingCardLetterLoopIsOpaque() throws {
         // 原画の輪の中心 (338, 427) を --trim --size 900 の座標に直した位置（scripts/design/cutout-foreground.swift の bounds 202 184 620 636 から）
         let alpha = try AlphaMap(name: MocchiArt.holdingCard)
-        for column in 222...226 {
-            for row in 350...354 {
+        for column in 222 ... 226 {
+            for row in 350 ... 354 {
                 #expect(alpha.value(column: column, row: row) == 255, "(\(column), \(row))")
             }
         }
@@ -60,9 +60,15 @@ private struct AlphaMap {
         let size = cgImage.width
         try #require(cgImage.height == size)
         var pixels = [UInt8](repeating: 0, count: size * size * 4)
-        let context = try #require(CGContext(data: &pixels, width: size, height: size, bitsPerComponent: 8, bytesPerRow: size * 4,
-                                             space: CGColorSpaceCreateDeviceRGB(),
-                                             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        let context = try #require(CGContext(
+            data: &pixels,
+            width: size,
+            height: size,
+            bitsPerComponent: 8,
+            bytesPerRow: size * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
         context.draw(cgImage, in: CGRect(x: 0, y: 0, width: size, height: size))
         self.size = size
         self.pixels = pixels

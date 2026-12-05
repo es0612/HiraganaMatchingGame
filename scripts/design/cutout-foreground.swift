@@ -75,7 +75,7 @@ func fillEnclosedHoles(in masked: CIImage, original: CIImage) -> CIImage {
 
     // 背景の色は元の絵の外周の中央値
     var border: [(Int, Int, Int)] = []
-    for column in 0..<width { for row in [0, height - 1] { let i = (row * width + column) * 4; border.append((Int(source[i]), Int(source[i + 1]), Int(source[i + 2]))) } }
+    for column in 0 ..< width { for row in [0, height - 1] { let i = (row * width + column) * 4; border.append((Int(source[i]), Int(source[i + 1]), Int(source[i + 2]))) } }
     func median(_ values: [Int]) -> Int { values.sorted()[values.count / 2] }
     let background = (median(border.map(\.0)), median(border.map(\.1)), median(border.map(\.2)))
 
@@ -83,19 +83,19 @@ func fillEnclosedHoles(in masked: CIImage, original: CIImage) -> CIImage {
     var reached = [Bool](repeating: false, count: width * height)
     var stack: [Int] = []
     func visit(_ index: Int) { if isClear(index), !reached[index] { reached[index] = true; stack.append(index) } }
-    for column in 0..<width { visit(column); visit((height - 1) * width + column) }
-    for row in 0..<height { visit(row * width); visit(row * width + width - 1) }
+    for column in 0 ..< width { visit(column); visit((height - 1) * width + column) }
+    for row in 0 ..< height { visit(row * width); visit(row * width + width - 1) }
     func neighbors(_ index: Int) -> [Int] {
         let column = index % width, row = index / width
         return [(1, 0), (-1, 0), (0, 1), (0, -1)].compactMap { delta in
             let x = column + delta.0, y = row + delta.1
-            return (0..<width).contains(x) && (0..<height).contains(y) ? y * width + x : nil
+            return (0 ..< width).contains(x) && (0 ..< height).contains(y) ? y * width + x : nil
         }
     }
     while let index = stack.popLast() { neighbors(index).forEach(visit) }
 
     var grouped = [Bool](repeating: false, count: width * height)
-    for start in 0..<(width * height) where isClear(start) && !reached[start] && !grouped[start] {
+    for start in 0 ..< (width * height) where isClear(start) && !reached[start] && !grouped[start] {
         var hole = [start]
         var cursor = 0
         grouped[start] = true
@@ -157,8 +157,8 @@ func opaqueBounds(of image: CIImage) -> CGRect {
     var pixels = [UInt8](repeating: 0, count: width * height * 4)
     context.render(image, toBitmap: &pixels, rowBytes: width * 4, bounds: extent, format: .RGBA8, colorSpace: sRGB)
     var minX = width, minY = height, maxX = -1, maxY = -1
-    for row in 0..<height {
-        for column in 0..<width where pixels[(row * width + column) * 4 + 3] > 8 {
+    for row in 0 ..< height {
+        for column in 0 ..< width where pixels[(row * width + column) * 4 + 3] > 8 {
             minX = min(minX, column); maxX = max(maxX, column)
             minY = min(minY, row); maxY = max(maxY, row)
         }

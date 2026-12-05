@@ -32,9 +32,16 @@ private struct RGBAPixels {
     init(_ cgImage: CGImage) throws {
         width = cgImage.width
         var data = [UInt8](repeating: 0, count: cgImage.width * cgImage.height * 4)
-        let context = try #require(CGContext(data: &data, width: cgImage.width, height: cgImage.height, bitsPerComponent: 8,
-                                             bytesPerRow: cgImage.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        let sRGB = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        let context = try #require(CGContext(
+            data: &data,
+            width: cgImage.width,
+            height: cgImage.height,
+            bitsPerComponent: 8,
+            bytesPerRow: cgImage.width * 4,
+            space: sRGB,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
         context.draw(cgImage, in: CGRect(x: 0, y: 0, width: cgImage.width, height: cgImage.height))
         self.data = data
     }
