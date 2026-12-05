@@ -7,10 +7,7 @@ struct TutorialViewModelTests {
     private func makeViewModel(voiceOver: Bool = false) -> (TutorialViewModel, RecordingSpeech) {
         let speech = RecordingSpeech()
         let manager = AudioManager(isTestMode: true, speech: speech)
-        let viewModel = TutorialViewModel(
-            audioService: AudioService.createForTesting(audioManager: manager),
-            isVoiceOverRunning: { voiceOver }
-        )
+        let viewModel = TutorialViewModel(audioService: AudioService.createForTesting(audioManager: manager)) { voiceOver }
         return (viewModel, speech)
     }
 
