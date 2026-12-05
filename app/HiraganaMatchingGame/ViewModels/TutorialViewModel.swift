@@ -79,9 +79,17 @@ final class TutorialViewModel {
 
     /// 選択肢をタップしたとき。ほめた後は何もしない
     func choose(_ choice: TutorialChoice) async {
-        guard phase != .praise else { return }
-        phase = choice.isCorrect ? .praise : .retry
+        guard select(choice) else { return }
         await speakBubble()
+    }
+
+    /// 場面だけを待たずにその場で変える。受け付けたら true（ほめた後は false）。
+    /// View はタップの処理の中でこれを呼び、読み上げだけを Task に回す。
+    /// 場面の確認と変更の間に待ちを挟まないので、同じ瞬間の 2 回のタップでも 2 回目は受け付けない
+    func select(_ choice: TutorialChoice) -> Bool {
+        guard phase != .praise else { return false }
+        phase = choice.isCorrect ? .praise : .retry
+        return true
     }
 
     /// 画面を開いたとき。VoiceOver がオンなら、VoiceOver の読み上げと重ならないように読まない

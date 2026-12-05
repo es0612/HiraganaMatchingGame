@@ -204,7 +204,9 @@ struct TutorialView: View {
     }
     
     private func choose(_ choice: TutorialChoice) {
-        if !choice.isCorrect, viewModel.phase != .praise {
+        // 場面はここで（メインで）変える。読み上げだけを後に回す
+        guard viewModel.select(choice) else { return }
+        if !choice.isCorrect {
             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.08).repeatCount(4, autoreverses: true)) {
                 shakingChoiceID = choice.id
             }
@@ -213,7 +215,7 @@ struct TutorialView: View {
                 shakingChoiceID = nil
             }
         }
-        Task { await viewModel.choose(choice) }
+        Task { await viewModel.replay() }
     }
 }
 

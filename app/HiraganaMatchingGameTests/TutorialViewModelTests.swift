@@ -84,6 +84,17 @@ struct TutorialViewModelTests {
         #expect(speech.calls == before)
     }
 
+    @Test("同じ瞬間の 2 回のタップ: 場面は待たずにその場で変わり、2 回目は受け付けない（最終レビュー Important 1）")
+    func secondTapInSameMomentIsRejected() throws {
+        let (viewModel, _) = makeViewModel()
+        let ant = try choice("ant", in: viewModel)
+        let cat = try choice("cat", in: viewModel)
+        #expect(viewModel.select(ant))
+        #expect(viewModel.phase == .praise)
+        #expect(!viewModel.select(cat))
+        #expect(viewModel.phase == .praise)
+    }
+
     @Test("開いたとき、出題の文を読む")
     func announceSpeaksQuestion() async {
         let (viewModel, speech) = makeViewModel()
