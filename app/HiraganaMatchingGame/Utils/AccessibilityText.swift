@@ -54,6 +54,16 @@ enum AccessibilityText {
         "スター \(count)こ"
     }
 
+    // MARK: - ゲーム (#74 PR5)
+
+    /// 出題のもっちーの吹き出し。チュートリアルと同じ話し方にする
+    static func gameQuestion(_ hiragana: String) -> String {
+        "「\(hiragana)」は どれかな？"
+    }
+
+    static let gamePraise = "できたね！"
+    static let gameReveal = "おしいね！ こたえは これだよ"
+
     static func answerChoice(reading: String) -> String {
         "\(reading)の絵"
     }

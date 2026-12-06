@@ -109,6 +109,8 @@ class GameViewModel {
     }
     
     func selectAnswer(_ imageName: String) {
+        // 時間切れなどで終わったあとの答えは受け付けない（スコアと星・記録がずれる。#141）
+        guard !isGameCompleted else { return }
         guard currentQuestionIndex < currentQuestions.count else { return }
         guard !isProcessingAnswer else { return } // Prevent rapid clicking
         
