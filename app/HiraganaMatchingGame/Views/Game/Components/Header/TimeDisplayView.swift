@@ -6,17 +6,14 @@ struct TimeDisplayView: View {
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: "clock")
-                .font(.caption)
-                .foregroundColor(.orange)
+                .foregroundStyle(AppPalette.skyDeep.color)
             Text(formatTime(timeRemaining))
-                .font(.caption)
-                .fontWeight(.medium)
-                .foregroundColor(.orange)
+                .foregroundStyle(AppPalette.ink.color)
         }
+        .font(AppFont.rounded(.caption))
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .background(Color.orange.opacity(0.1))
-        .cornerRadius(8)
+        .background(AppPalette.white.color, in: Capsule())
     }
     
     private func formatTime(_ seconds: Int) -> String {

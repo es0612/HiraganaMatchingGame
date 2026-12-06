@@ -8,32 +8,35 @@ struct HintView: View {
         VStack(spacing: 10) {
             HStack {
                 Image(systemName: "lightbulb.fill")
-                    .foregroundColor(.yellow)
+                    .foregroundStyle(AppPalette.skyDeep.color)
                     .font(.title2)
                 Text("ヒント")
-                    .font(.headline)
-                    .fontWeight(.bold)
+                    .font(AppFont.rounded(.headline))
+                    .foregroundStyle(AppPalette.ink.color)
                 Spacer()
                 Button("×") {
                     withAnimation(.easeInOut(duration: 0.3)) {
                         onClose()
                     }
                 }
-                .foregroundColor(.gray)
+                .foregroundStyle(AppPalette.ink.color)
                 .font(.title2)
                 .accessibilityLabel(AccessibilityText.closeHint)
             }
             
             Text(hintText)
-                .font(.body)
-                .foregroundColor(.primary)
+                .font(AppFont.rounded(.body))
+                .foregroundStyle(AppPalette.ink.color)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
         }
         .padding()
-        .background(Color.yellow.opacity(0.1))
-        .cornerRadius(15)
-        .shadow(color: .black.opacity(0.1), radius: 3, x: 0, y: 2)
+        // 影は形だけに付ける（中の文字に影を乗せない）
+        .background {
+            RoundedRectangle(cornerRadius: AppRadius.medium)
+                .fill(AppPalette.white.color)
+                .appCardShadow()
+        }
         .padding(.horizontal)
         .transition(.opacity.combined(with: .move(edge: .top)))
     }

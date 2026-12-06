@@ -1,82 +1,64 @@
 import SwiftUI
 
+/// 新しいレベルが開いたときの知らせ（#74 PR5 で B ポップの色ともっちーの話し方にそろえた）
 struct LevelUnlockNotificationView: View {
     let unlockedLevel: Int
     let showNotification: Bool
     let onDismiss: () -> Void
-    @Environment(\.colorScheme) var colorScheme
     
     var body: some View {
         VStack(spacing: 20) {
             // アニメーション付き鍵アイコン
             ZStack {
                 Circle()
-                    .fill(
-                        LinearGradient(
-                            colors: [Color.yellow, Color.orange],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
+                    .fill(AppPalette.sunny.color)
                     .frame(width: 80, height: 80)
                     .scaleEffect(showNotification ? 1.0 : 0.5)
                     .animation(.spring(response: 0.6, dampingFraction: 0.7), value: showNotification)
                 
                 Image(systemName: "lock.open.fill")
                     .font(.system(size: 40, weight: .bold))
-                    .foregroundColor(.white)
+                    .foregroundStyle(AppPalette.ink.color)
                     .scaleEffect(showNotification ? 1.0 : 0.3)
                     .animation(.spring(response: 0.8, dampingFraction: 0.6).delay(0.1), value: showNotification)
             }
             
             VStack(spacing: 8) {
-                Text("🎉 新しいレベルが解放！")
-                    .font(.title2)
-                    .fontWeight(.bold)
-                    .foregroundColor(colorScheme == .dark ? .white : .primary)
+                Text(AccessibilityText.gameUnlockTitle)
+                    .font(AppFont.rounded(.title2))
+                    .foregroundStyle(AppPalette.ink.color)
                     .multilineTextAlignment(.center)
                     .scaleEffect(showNotification ? 1.0 : 0.8)
                     .animation(.spring(response: 0.6, dampingFraction: 0.7).delay(0.2), value: showNotification)
                 
-                Text("レベル \(unlockedLevel) がプレイできるようになりました！")
-                    .font(.headline)
-                    .foregroundColor(colorScheme == .dark ? .gray : .secondary)
+                Text(AccessibilityText.gameUnlockMessage(level: unlockedLevel))
+                    .font(AppFont.rounded(.headline))
+                    .foregroundStyle(AppPalette.ink.color)
                     .multilineTextAlignment(.center)
                     .opacity(showNotification ? 1.0 : 0.0)
                     .animation(.easeIn(duration: 0.8).delay(0.4), value: showNotification)
             }
             
-            Button(action: {
+            Button {
                 withAnimation(.easeOut(duration: 0.5)) {
                     onDismiss()
                 }
-            }) {
-                Text("続行")
-                    .font(.headline)
-                    .fontWeight(.semibold)
-                    .foregroundColor(.white)
-                    .frame(width: 120, height: 44)
-                    .background(
-                        LinearGradient(
-                            colors: [Color.blue, Color.purple],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                    .cornerRadius(22)
+            } label: {
+                Text(AccessibilityText.gameUnlockClose)
+                    .font(AppFont.rounded(.headline))
+                    .foregroundStyle(AppPalette.ink.color)
+                    .frame(width: 140, height: 48)
+                    .background(AppPalette.sunny.color, in: Capsule())
             }
+            .buttonStyle(.plain)
         }
         .padding(30)
-        .background(
-            RoundedRectangle(cornerRadius: 20)
-                .fill(colorScheme == .dark ? Color(.systemGray6) : Color.white)
-                .shadow(
-                    color: colorScheme == .dark ? .white.opacity(0.1) : .black.opacity(0.2),
-                    radius: 10,
-                    x: 0,
-                    y: 5
-                )
-        )
+        // 影は形だけに付ける（中の文字に影を乗せない）
+        .background {
+            RoundedRectangle(cornerRadius: AppRadius.large)
+                .fill(AppPalette.white.color)
+                .appCardShadow()
+        }
         .scaleEffect(showNotification ? 1.0 : 0.8)
         .opacity(showNotification ? 1.0 : 0.0)
         .animation(.spring(response: 0.6, dampingFraction: 0.8), value: showNotification)
@@ -85,7 +67,7 @@ struct LevelUnlockNotificationView: View {
 
 #Preview {
     ZStack {
-        Color.black.opacity(0.3)
+        AppPalette.ink.color.opacity(0.3)
             .ignoresSafeArea()
         
         VStack(spacing: 40) {

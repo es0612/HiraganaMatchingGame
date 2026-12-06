@@ -17,7 +17,6 @@ struct GameEndView: View {
                 layout
             }
         }
-        .accessibilityIdentifier("game.end")
     }
 
     @ViewBuilder
@@ -44,8 +43,12 @@ struct GameEndView: View {
         }
         .padding(20)
         .frame(maxWidth: 480)
-        .background(AppPalette.white.color, in: RoundedRectangle(cornerRadius: AppRadius.large))
-        .appCardShadow()
+        // 影は形だけに付ける（中の文字に影を乗せない）
+        .background {
+            RoundedRectangle(cornerRadius: AppRadius.large)
+                .fill(AppPalette.white.color)
+                .appCardShadow()
+        }
     }
 
     private var summary: some View {
@@ -72,6 +75,8 @@ struct GameEndView: View {
         // 見出し・星・結果は 1 つにまとめて読む
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(model.accessibilitySummary)
+        // 外側の入れ物に付けると、中のボタンの識別子まで上書きされるので、まとめた要素に付ける
+        .accessibilityIdentifier("game.end")
     }
 
     private var buttons: some View {

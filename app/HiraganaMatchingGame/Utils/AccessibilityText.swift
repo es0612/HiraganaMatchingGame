@@ -73,6 +73,14 @@ enum AccessibilityText {
     static let gameRetry = "もういちど"
     static let gameBack = "もどる"
 
+    /// 新しいレベルが開いたときの知らせ
+    static let gameUnlockTitle = "あたらしい レベルが ひらいたよ！"
+    static let gameUnlockClose = "とじる"
+
+    static func gameUnlockMessage(level: Int) -> String {
+        "レベル \(level)で あそべるよ"
+    }
+
     static func answerChoice(reading: String) -> String {
         "\(reading)の絵"
     }

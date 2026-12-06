@@ -55,4 +55,11 @@ struct GameEndModelTests {
         #expect(AccessibilityText.gameRetry == "もういちど")
         #expect(AccessibilityText.gameBack == "もどる")
     }
+
+    @Test("レベルが開いたときの知らせは、もっちーの話し方（ひらがな）")
+    func unlockTexts() {
+        #expect(AccessibilityText.gameUnlockTitle == "あたらしい レベルが ひらいたよ！")
+        #expect(AccessibilityText.gameUnlockMessage(level: 3) == "レベル 3で あそべるよ")
+        #expect(AccessibilityText.gameUnlockClose == "とじる")
+    }
 }
