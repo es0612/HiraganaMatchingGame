@@ -3,6 +3,21 @@ import Testing
 
 @Suite("VoiceOver の読み上げ文 (#34)")
 struct AccessibilityTextTests {
+    @Test("ロック中のレベルは、あと何こで開くかも読む（#74 PR4）")
+    func lockedLevelWithStarsNeeded() {
+        let label = AccessibilityText.levelButton(
+            level: 4, title: "た行をおぼえよう", stars: 0, isUnlocked: false, isRecommended: false, starsNeeded: 3
+        )
+        #expect(label == "レベル 4、た行をおぼえよう、ロック中、スター あと 3こで ひらく")
+    }
+
+    @Test("ホームの文言（#74 PR4）")
+    func homeTexts() {
+        #expect(AccessibilityText.homeGreeting == "どれで あそぶ？")
+        #expect(AccessibilityText.homeRecommended == "おすすめ")
+        #expect(AccessibilityText.homeTotalStars(5) == "スター 5こ")
+    }
+
     @Test("チュートリアルの文言（#74 PR3）")
     func tutorialTexts() {
         #expect(AccessibilityText.tutorialQuestion == "「あ」は どれかな？")

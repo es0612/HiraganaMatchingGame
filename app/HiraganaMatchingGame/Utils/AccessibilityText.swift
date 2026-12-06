@@ -21,17 +21,37 @@ enum AccessibilityText {
         "スター \(earned)こ（\(total)こ中）"
     }
 
-    static func levelButton(level: Int, title: String, stars: Int, isUnlocked: Bool, isRecommended: Bool) -> String {
+    /// `starsNeeded` はロック中のレベルが開くまでのスターの数（#74 PR4）。nil なら読まない
+    static func levelButton(
+        level: Int,
+        title: String,
+        stars: Int,
+        isUnlocked: Bool,
+        isRecommended: Bool,
+        starsNeeded: Int? = nil
+    ) -> String {
         var parts = ["レベル \(level)", title]
         if isUnlocked {
             parts.append(self.stars(stars))
             if isRecommended {
-                parts.append("おすすめ")
+                parts.append(homeRecommended)
             }
         } else {
             parts.append("ロック中")
+            if let starsNeeded {
+                parts.append("スター あと \(starsNeeded)こで ひらく")
+            }
         }
         return parts.joined(separator: "、")
+    }
+
+    // MARK: - ホーム (#74 PR4)
+
+    static let homeGreeting = "どれで あそぶ？"
+    static let homeRecommended = "おすすめ"
+
+    static func homeTotalStars(_ count: Int) -> String {
+        "スター \(count)こ"
     }
 
     static func answerChoice(reading: String) -> String {

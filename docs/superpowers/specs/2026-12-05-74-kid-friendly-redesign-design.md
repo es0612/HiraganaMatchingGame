@@ -116,6 +116,8 @@
 
 PR3 の後（2026-12-06）: ① 27 字（`TutorialViewModel.explanationTexts`、空白を除く。テストが 30 字の上限を見ている）、② 3 回（練習の答え・「あそぶ」・レベル 1 の 1 問目。iOS 26.5 の SE で、アプリを入れ直した初回起動で数えた）。
 
+PR4 の後（2026-12-06）: ④ `Views/` 全体で 45 行、`Views/LevelSelection/` は 13 行 → 0 行。数え方は `grep -rnE "Color\(red:|Color\.(pink|orange|blue|purple|green|gray|yellow|red)" app/HiraganaMatchingGame/Views`（「今 122 行」を数えたときの式は記録がなく、同じ式かは未確認）。
+
 ## 7. 追加で決まったこと（PO 判断 2026-12-05）
 
 | 論点 | 決定 | 計画への影響 |

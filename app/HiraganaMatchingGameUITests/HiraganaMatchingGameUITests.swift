@@ -34,7 +34,7 @@ final class HiraganaMatchingGameUITests: XCTestCase {
     
     func testNavigateToGame() throws {
         // ゲーム画面への基本的な遷移テスト
-        let waitResult = app.staticTexts["レベルを選んでね！"].waitForExistence(timeout: 10)
+        let waitResult = app.staticTexts["どれで あそぶ？"].waitForExistence(timeout: 10)
         XCTAssertTrue(waitResult, "レベル選択画面が表示されませんでした")
         
         // レベルボタンが存在することを確認
@@ -50,7 +50,7 @@ final class HiraganaMatchingGameUITests: XCTestCase {
     
     func testBackToLevelSelection() throws {
         // 画面遷移と戻り機能の基本テスト
-        let waitResult = app.staticTexts["レベルを選んでね！"].waitForExistence(timeout: 10)
+        let waitResult = app.staticTexts["どれで あそぶ？"].waitForExistence(timeout: 10)
         XCTAssertTrue(waitResult, "レベル選択画面が表示されませんでした")
         
         // ナビゲーションテストの簡単な確認
@@ -61,7 +61,7 @@ final class HiraganaMatchingGameUITests: XCTestCase {
     
     func testNavigateToSettings() throws {
         // 設定画面への基本的な遷移テスト
-        let waitResult = app.staticTexts["レベルを選んでね！"].waitForExistence(timeout: 10)
+        let waitResult = app.staticTexts["どれで あそぶ？"].waitForExistence(timeout: 10)
         XCTAssertTrue(waitResult, "レベル選択画面が表示されませんでした")
         
         let settingsButton = app.buttons["設定"]
@@ -78,7 +78,7 @@ final class HiraganaMatchingGameUITests: XCTestCase {
     
     func testSettingsInteraction() throws {
         // 設定画面に移動
-        let waitResult = app.staticTexts["レベルを選んでね！"].waitForExistence(timeout: 10)
+        let waitResult = app.staticTexts["どれで あそぶ？"].waitForExistence(timeout: 10)
         XCTAssertTrue(waitResult, "レベル選択画面が表示されませんでした")
         
         let settingsButton = app.buttons["設定"]
@@ -95,7 +95,7 @@ final class HiraganaMatchingGameUITests: XCTestCase {
     
     func testNavigateToCharacterCollection() throws {
         // キャラクターコレクション画面への遷移
-        let waitResult = app.staticTexts["レベルを選んでね！"].waitForExistence(timeout: 10)
+        let waitResult = app.staticTexts["どれで あそぶ？"].waitForExistence(timeout: 10)
         XCTAssertTrue(waitResult, "レベル選択画面が表示されませんでした")
         
         let collectionButton = app.buttons["コレクション"]
@@ -112,7 +112,7 @@ final class HiraganaMatchingGameUITests: XCTestCase {
     
     func testNavigateToAchievements() throws {
         // 実績画面への遷移
-        let waitResult = app.staticTexts["レベルを選んでね！"].waitForExistence(timeout: 10)
+        let waitResult = app.staticTexts["どれで あそぶ？"].waitForExistence(timeout: 10)
         XCTAssertTrue(waitResult, "レベル選択画面が表示されませんでした")
         
         let achievementsButton = app.buttons["実績"]
@@ -155,7 +155,7 @@ final class HiraganaMatchingGameUITests: XCTestCase {
     
     func testCompleteUserJourney() throws {
         // ユーザージャーニーの基本テスト
-        let waitResult = app.staticTexts["レベルを選んでね！"].waitForExistence(timeout: 10)
+        let waitResult = app.staticTexts["どれで あそぶ？"].waitForExistence(timeout: 10)
         XCTAssertTrue(waitResult, "レベル選択画面が表示されませんでした")
         
         // 基本的なナビゲーションボタンの存在確認
