@@ -18,7 +18,7 @@ final class GameplayUITests: XCTestCase {
     
     func testAppLaunchAndLevelSelection() throws {
         // Test app launch and level selection screen
-        let waitResult = app.staticTexts["レベルを選んでね！"].waitForExistence(timeout: 10)
+        let waitResult = app.staticTexts["どれで あそぶ？"].waitForExistence(timeout: 10)
         XCTAssertTrue(waitResult, "レベル選択画面が表示されませんでした")
         
         // Verify that level buttons exist
@@ -28,7 +28,7 @@ final class GameplayUITests: XCTestCase {
     
     func testBasicGameNavigation() throws {
         // Test basic navigation between screens
-        let waitResult = app.staticTexts["レベルを選んでね！"].waitForExistence(timeout: 10)
+        let waitResult = app.staticTexts["どれで あそぶ？"].waitForExistence(timeout: 10)
         XCTAssertTrue(waitResult, "レベル選択画面が表示されませんでした")
         
         // Try to find and tap level 1 button
@@ -47,7 +47,7 @@ final class GameplayUITests: XCTestCase {
                     backButton.tap()
                     
                     // Verify we're back at level selection
-                    XCTAssertTrue(app.staticTexts["レベルを選んでね！"].waitForExistence(timeout: 5))
+                    XCTAssertTrue(app.staticTexts["どれで あそぶ？"].waitForExistence(timeout: 5))
                 }
             }
         }
@@ -55,7 +55,7 @@ final class GameplayUITests: XCTestCase {
     
     func testSettingsAccess() throws {
         // Test settings button access
-        let waitResult = app.staticTexts["レベルを選んでね！"].waitForExistence(timeout: 10)
+        let waitResult = app.staticTexts["どれで あそぶ？"].waitForExistence(timeout: 10)
         XCTAssertTrue(waitResult, "レベル選択画面が表示されませんでした")
         
         // Check if settings button exists
@@ -69,7 +69,7 @@ final class GameplayUITests: XCTestCase {
     
     func testAppResponsiveness() throws {
         // Simple performance test
-        let waitResult = app.staticTexts["レベルを選んでね！"].waitForExistence(timeout: 10)
+        let waitResult = app.staticTexts["どれで あそぶ？"].waitForExistence(timeout: 10)
         XCTAssertTrue(waitResult, "レベル選択画面が表示されませんでした")
         
         measure {
@@ -82,7 +82,7 @@ final class GameplayUITests: XCTestCase {
     
     func testBasicAccessibility() throws {
         // Basic accessibility test
-        let waitResult = app.staticTexts["レベルを選んでね！"].waitForExistence(timeout: 10)
+        let waitResult = app.staticTexts["どれで あそぶ？"].waitForExistence(timeout: 10)
         XCTAssertTrue(waitResult, "レベル選択画面が表示されませんでした")
         
         // Check that some accessible elements exist

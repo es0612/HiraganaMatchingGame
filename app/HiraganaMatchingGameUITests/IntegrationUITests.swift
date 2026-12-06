@@ -16,7 +16,7 @@ final class IntegrationUITests: XCTestCase {
     
     func testBasicUserFlow() throws {
         // Test basic user flow from app launch to level selection
-        let waitResult = app.staticTexts["レベルを選んでね！"].waitForExistence(timeout: 10)
+        let waitResult = app.staticTexts["どれで あそぶ？"].waitForExistence(timeout: 10)
         XCTAssertTrue(waitResult, "レベル選択画面が表示されませんでした")
         
         // Verify basic UI elements exist
@@ -26,7 +26,7 @@ final class IntegrationUITests: XCTestCase {
     
     func testAppStability() throws {
         // Test app stability during basic navigation
-        let waitResult = app.staticTexts["レベルを選んでね！"].waitForExistence(timeout: 10)
+        let waitResult = app.staticTexts["どれで あそぶ？"].waitForExistence(timeout: 10)
         XCTAssertTrue(waitResult, "レベル選択画面が表示されませんでした")
         
         // Verify app doesn't crash during basic operations
