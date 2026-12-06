@@ -64,6 +64,15 @@ enum AccessibilityText {
     static let gamePraise = "できたね！"
     static let gameReveal = "おしいね！ こたえは これだよ"
 
+    /// 終了画面の結果の文。子どもに伝わりにくい ％ は使わない
+    static func gameResult(score: Int, total: Int) -> String {
+        "\(total)もんの うち \(score)もん せいかい"
+    }
+
+    static let gameNextLevel = "つぎの レベル"
+    static let gameRetry = "もういちど"
+    static let gameBack = "もどる"
+
     static func answerChoice(reading: String) -> String {
         "\(reading)の絵"
     }

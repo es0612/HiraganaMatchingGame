@@ -71,45 +71,52 @@ struct GameView: View {
                 .ignoresSafeArea()
                 
                 VStack(spacing: 0) {
-                    // 選択肢がスクロールせずに全部見える、いちばん大きい段階を使う（#80）。
-                    // どの段階にも収まらないときだけ、今までどおりスクロールで見せる
-                    ViewThatFits(in: .vertical) {
-                        gameContent(scale: .regular)
-                        gameContent(scale: .compact)
-                        gameContent(scale: .minimum)
-                        ScrollView {
-                            gameContent(scale: .minimum)
-                        }
-                    }
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    
-                    BottomControlsView(
-                        currentQuestion: gameViewModel.currentQuestion,
-                        totalQuestions: gameViewModel.totalQuestions,
-                        score: gameViewModel.score,
-                        isGameCompleted: gameViewModel.isGameCompleted,
-                        showHints: userSettings?.showHints == true,
-                        onBackToLevelSelection: onBackToLevelSelection,
-                        onRestart: onRestart,
-                        onShowHint: showHintAlert,
-                        completedGameButtonsView: AnyView(
-                            CompletedGameButtonsView(
-                                selectedLevel: selectedLevel,
+                    if phase == .finished {
+                        // 時間切れで終わったときも、答えの表示に関係なく終了画面を出す（#141）
+                        GameEndView(
+                            model: GameEndModel.make(
+                                level: selectedLevel,
+                                score: gameViewModel.score,
+                                totalQuestions: gameViewModel.totalQuestions,
                                 earnedStars: gameViewModel.earnedStars,
-                                levelProgressionService: levelProgressionService,
-                                onBackToLevelSelection: onBackToLevelSelection,
-                                onRestart: onRestart,
-                                onNextLevel: onNextLevel
-                            )
+                                service: levelProgressionService
+                            ),
+                            isCompact: geometry.size.width > geometry.size.height,
+                            onNextLevel: onNextLevel,
+                            onRestart: onRestart,
+                            onBack: onBackToLevelSelection
                         )
-                    )
-                    .padding()
-                    .padding(.bottom, max(geometry.safeAreaInsets.bottom, 10))
-                    .background(
-                        colorScheme == .dark ?
-                            Color(.systemBackground).opacity(0.9) :
-                            Color.white.opacity(0.9)
-                    )
+                        .frame(maxHeight: .infinity)
+                    } else {
+                        // 選択肢がスクロールせずに全部見える、いちばん大きい段階を使う（#80）。
+                        // どの段階にも収まらないときだけ、今までどおりスクロールで見せる
+                        ViewThatFits(in: .vertical) {
+                            gameContent(scale: .regular)
+                            gameContent(scale: .compact)
+                            gameContent(scale: .minimum)
+                            ScrollView {
+                                gameContent(scale: .minimum)
+                            }
+                        }
+                        .frame(maxHeight: .infinity, alignment: .top)
+                        
+                        BottomControlsView(
+                            currentQuestion: gameViewModel.currentQuestion,
+                            totalQuestions: gameViewModel.totalQuestions,
+                            score: gameViewModel.score,
+                            showHints: userSettings?.showHints == true,
+                            onBackToLevelSelection: onBackToLevelSelection,
+                            onRestart: onRestart,
+                            onShowHint: showHintAlert
+                        )
+                        .padding()
+                        .padding(.bottom, max(geometry.safeAreaInsets.bottom, 10))
+                        .background(
+                            colorScheme == .dark ?
+                                Color(.systemBackground).opacity(0.9) :
+                                Color.white.opacity(0.9)
+                        )
+                    }
                 }
                 .accessibilityIdentifier("ゲーム画面")
             }
@@ -196,15 +203,7 @@ struct GameView: View {
                 FeedbackView(
                     lastAnswerCorrect: gameViewModel.lastAnswerCorrect,
                     isGameCompleted: gameViewModel.isGameCompleted,
-                    earnedStars: gameViewModel.earnedStars,
-                    gameResultView: AnyView(
-                        GameResultView(
-                            score: gameViewModel.score,
-                            totalQuestions: gameViewModel.totalQuestions,
-                            earnedStars: gameViewModel.earnedStars,
-                            accuracy: gameViewModel.getGameStats().accuracy
-                        )
-                    )
+                    earnedStars: gameViewModel.earnedStars
                 )
             } else {
                 questionArea(scale: scale)
@@ -296,6 +295,15 @@ struct GameView: View {
     }
     
     // MARK: - Computed Properties
+    
+    /// 今の場面（#74 PR5）
+    private var phase: GamePhase {
+        GamePhase.make(
+            showFeedback: gameViewModel.showFeedback,
+            lastAnswerCorrect: gameViewModel.lastAnswerCorrect,
+            isGameCompleted: gameViewModel.isGameCompleted
+        )
+    }
     
     /// 間違えたあと、問題と選択肢を残して正解を見せている間（#82）
     private var isRevealingAnswer: Bool {
