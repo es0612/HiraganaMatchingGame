@@ -29,10 +29,18 @@ struct GameEndModelTests {
         #expect(GameEndModel.make(level: 1, score: 3, totalQuestions: 5, earnedStars: 1, service: service).nextLevel == 2)
     }
 
-    @Test("つぎの レベル: 次がロック中なら出さない（0 星の時間切れを含む）")
+    @Test("つぎの レベル: 次がロック中なら出さない")
     func nextLevelHiddenWhenLocked() {
         let service = LevelProgressionService(forTesting: true)
         #expect(GameEndModel.make(level: 1, score: 0, totalQuestions: 5, earnedStars: 0, service: service).nextLevel == nil)
+    }
+
+    @Test("つぎの レベル: 星 0 の時間切れでも、前の記録で次が開いていれば出す（今回の星では決めない）")
+    func nextLevelShownAfterZeroStarTimeoutWhenUnlocked() {
+        let service = LevelProgressionService(forTesting: true)
+        service.completeLevel(1, earnedStars: 3)
+        let model = GameEndModel.make(level: 1, score: 0, totalQuestions: 5, earnedStars: 0, service: service)
+        #expect(model.nextLevel == 2)
     }
 
     @Test("つぎの レベル: 最後のレベルでは出さない")

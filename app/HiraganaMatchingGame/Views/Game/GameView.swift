@@ -68,7 +68,7 @@ struct GameView: View {
                                 earnedStars: gameViewModel.earnedStars,
                                 service: levelProgressionService
                             ),
-                            isCompact: geometry.size.width > geometry.size.height,
+                            isCompact: isWide(geometry.size),
                             onNextLevel: onNextLevel,
                             onRestart: onRestart,
                             onBack: onBackToLevelSelection
@@ -77,7 +77,7 @@ struct GameView: View {
                     } else {
                         // 選択肢がスクロールせずに全部見える、いちばん大きい段階を使う（#80）。
                         // どの段階にも収まらないときだけ、今までどおりスクロールで見せる
-                        let isWide = geometry.size.width > geometry.size.height
+                        let isWide = isWide(geometry.size)
                         ViewThatFits(in: .vertical) {
                             gameContent(scale: .regular, isWide: isWide)
                             gameContent(scale: .compact, isWide: isWide)
@@ -173,7 +173,7 @@ struct GameView: View {
     
     // MARK: - Private Views
     
-    /// `isWide` は画面の幅が高さより大きいとき。SE の横向きはサイズクラスが縦と同じなので、大きさで決める（#74 PR5）
+    /// `isWide` は iPhone の横向き（`GameLayout.isWide`。#74 PR5）
     private func gameContent(scale: GameLayoutScale, isWide: Bool) -> some View {
         VStack(spacing: scale.spacing) {
             headerView
@@ -307,6 +307,11 @@ struct GameView: View {
     /// 間違えたあと、問題と選択肢を残して正解を見せている間（#82）
     private var isRevealingAnswer: Bool {
         gameViewModel.showFeedback && !gameViewModel.lastAnswerCorrect && !gameViewModel.isGameCompleted
+    }
+    
+    /// iPhone の横向きか（`GameLayout.isWide`。#74 PR5 最終レビュー I3）
+    private func isWide(_ size: CGSize) -> Bool {
+        GameLayout.isWide(width: size.width, height: size.height, verticalSizeClass: verticalSizeClass)
     }
     
     private var isLandscape: Bool {

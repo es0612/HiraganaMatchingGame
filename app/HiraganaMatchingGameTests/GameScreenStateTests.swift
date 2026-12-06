@@ -1,4 +1,5 @@
 @testable import HiraganaMatchingGame
+import SwiftUI
 import Testing
 
 @Suite("ゲーム画面の場面ともっちー（#74 PR5）")
@@ -74,5 +75,54 @@ struct GameScreenStateTests {
         viewModel.selectAnswer(choice.imageName)
         // テストモードは答えるとすぐ次の問題へ進むので、進み具合が増えたことで「受け付けた」を見る
         #expect(viewModel.getCurrentProgress() > 0)
+    }
+
+    /// 実際の待ち時間で動かすため、isTestMode: false にし、音だけ記録用にする
+    private func makeTimedViewModel() -> (GameViewModel, RecordingSpeech) {
+        let speech = RecordingSpeech()
+        let viewModel = GameViewModel(
+            audioService: AudioService.createForTesting(audioManager: AudioManager(isTestMode: true, speech: speech)),
+            levelProgressionService: LevelProgressionService(forTesting: true),
+            isTestMode: false
+        )
+        viewModel.startNewGame(level: 1)
+        return (viewModel, speech)
+    }
+
+    private func choice(in viewModel: GameViewModel, correct: Bool) throws -> HiraganaItem {
+        let logic = GameLogicService()
+        return try #require(viewModel.answerChoices.first {
+            logic.isCorrectAnswer(hiragana: viewModel.currentHiragana, imageName: $0.imageName) == correct
+        })
+    }
+
+    @Test("正解の読み上げを待っている間に時間切れになったら、終了画面の上で単語を読まない（最終レビュー I2）")
+    func noPraiseSpeechAfterTimeout() async throws {
+        let (viewModel, speech) = makeTimedViewModel()
+        viewModel.selectAnswer(try choice(in: viewModel, correct: true).imageName)
+        viewModel.handleTimerTick() // 残り 0 → 時間切れ
+        try await Task.sleep(for: .seconds(1.2)) // 正解音の待ち（0.6 秒）より長く待つ
+        #expect(speech.calls.filter { $0.hasPrefix("text:") }.isEmpty, "\(speech.calls)")
+    }
+
+    @Test("まちがいの答えを読む前に時間切れになったら、終了画面の上で正解の単語を読まない（最終レビュー I2）")
+    func noRevealSpeechAfterTimeout() async throws {
+        let (viewModel, speech) = makeTimedViewModel()
+        viewModel.selectAnswer(try choice(in: viewModel, correct: false).imageName)
+        viewModel.handleTimerTick()
+        try await Task.sleep(for: .seconds(1.2))
+        #expect(speech.calls.filter { $0.hasPrefix("text:") }.isEmpty, "\(speech.calls)")
+    }
+
+    @Test("横に並べるのは iPhone の横向きだけ（高さが compact で、幅 > 高さ）。iPad の横向きは今までの並べ方（最終レビュー I3）")
+    func wideLayoutOnlyOnPhoneLandscape() {
+        // iPhone SE の横向き（幅も高さも compact）
+        #expect(GameLayout.isWide(width: 667, height: 375, verticalSizeClass: .compact))
+        // 縦向き
+        #expect(!GameLayout.isWide(width: 375, height: 667, verticalSizeClass: .regular))
+        // iPad の横向き（高さは regular）
+        #expect(!GameLayout.isWide(width: 1194, height: 834, verticalSizeClass: .regular))
+        // サイズクラスがまだ決まっていないとき
+        #expect(!GameLayout.isWide(width: 667, height: 375, verticalSizeClass: nil))
     }
 }
