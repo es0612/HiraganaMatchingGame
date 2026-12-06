@@ -118,6 +118,8 @@ PR3 の後（2026-12-06）: ① 27 字（`TutorialViewModel.explanationTexts`、
 
 PR4 の後（2026-12-06）: ④ `Views/` 全体で 45 行、`Views/LevelSelection/` は 13 行 → 0 行。数え方は `grep -rnE "Color\(red:|Color\.(pink|orange|blue|purple|green|gray|yellow|red)" app/HiraganaMatchingGame/Views`（「今 122 行」を数えたときの式は記録がなく、同じ式かは未確認）。
 
+PR5 の後（2026-12-06）: ④ 同じ式で `Views/` 全体 45 行 → 18 行、`Views/Game/` は 27 行 → 0 行（`colorScheme` と `LinearGradient` も 0 行）。残りは PR6 の画面（設定・コレクション・実績・保護者ゲート）。
+
 ## 7. 追加で決まったこと（PO 判断 2026-12-05）
 
 | 論点 | 決定 | 計画への影響 |
