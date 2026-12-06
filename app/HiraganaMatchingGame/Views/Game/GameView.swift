@@ -131,6 +131,8 @@ struct GameView: View {
                         showLevelUnlockNotification = false
                     }
                 }
+                // GeometryReader は中身を左上に置くので、画面いっぱいの枠で真ん中に置く（#74 PR5 最終レビュー M3）
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .zIndex(100)
             }
         }

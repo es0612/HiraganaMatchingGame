@@ -101,6 +101,8 @@ struct GameScreenStateTests {
         let (viewModel, speech) = makeTimedViewModel()
         viewModel.selectAnswer(try choice(in: viewModel, correct: true).imageName)
         viewModel.handleTimerTick() // 残り 0 → 時間切れ
+        // 読み上げの途中で時間切れになったときは、終わるときに声を止める（completeGame の stopAllAudio）
+        #expect(speech.stopCount >= 1)
         try await Task.sleep(for: .seconds(1.2)) // 正解音の待ち（0.6 秒）より長く待つ
         #expect(speech.calls.filter { $0.hasPrefix("text:") }.isEmpty, "\(speech.calls)")
     }
