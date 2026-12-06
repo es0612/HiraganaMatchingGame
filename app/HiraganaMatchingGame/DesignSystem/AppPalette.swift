@@ -26,6 +26,8 @@ enum AppPalette {
     static let sunny = PaletteColor(hex: 0xFFD54A)
     /// 文字
     static let ink = PaletteColor(hex: 0x1E2A5A)
+    /// 補助の文字（説明・まだ開いていない項目）。不透明度で薄めずにこの色を使う（#74 PR6）
+    static let inkSoft = PaletteColor(hex: 0x5B6488)
     /// ほめる演出・正解のきらめき
     static let cheek = PaletteColor(hex: 0xFF8FA3)
     /// カード・吹き出し

@@ -15,7 +15,10 @@ struct AppPaletteTests {
             (AppPalette.ink, AppPalette.white), (AppPalette.ink, AppPalette.skyLight),
             (AppPalette.ink, AppPalette.sunny), (AppPalette.ink, AppPalette.sky),
             (AppPalette.ink, AppPalette.cheek), (AppPalette.white, AppPalette.skyDeep),
-            (AppPalette.white, AppPalette.success), (AppPalette.white, AppPalette.error)
+            (AppPalette.white, AppPalette.success), (AppPalette.white, AppPalette.error),
+            // 補助の文字・消す系の行・リンク風の文字（#74 PR6）
+            (AppPalette.inkSoft, AppPalette.white), (AppPalette.inkSoft, AppPalette.skyLight),
+            (AppPalette.error, AppPalette.white), (AppPalette.skyDeep, AppPalette.white)
         ]
         for (text, background) in pairs {
             #expect(ContrastRatio.between(text, background) >= ContrastRatio.normalTextMinimum)
