@@ -15,7 +15,12 @@ struct AppPaletteTests {
             (AppPalette.ink, AppPalette.white), (AppPalette.ink, AppPalette.skyLight),
             (AppPalette.ink, AppPalette.sunny), (AppPalette.ink, AppPalette.sky),
             (AppPalette.ink, AppPalette.cheek), (AppPalette.white, AppPalette.skyDeep),
-            (AppPalette.white, AppPalette.success), (AppPalette.white, AppPalette.error)
+            (AppPalette.white, AppPalette.success), (AppPalette.white, AppPalette.error),
+            // 補助の文字・消す系の行・リンク風の文字（#74 PR6）
+            (AppPalette.inkSoft, AppPalette.white), (AppPalette.inkSoft, AppPalette.skyLight),
+            (AppPalette.error, AppPalette.white), (AppPalette.skyDeep, AppPalette.white),
+            // ゲートの「ちがうよ」の文と統計のアイコン（skyLight の上。どちらも 4.59）
+            (AppPalette.error, AppPalette.skyLight), (AppPalette.skyDeep, AppPalette.skyLight)
         ]
         for (text, background) in pairs {
             #expect(ContrastRatio.between(text, background) >= ContrastRatio.normalTextMinimum)

@@ -4,22 +4,81 @@ import Foundation
 enum AccessibilityText {
     static let back = "戻る"
     static let closeHint = "ヒントを閉じる"
+    /// 起動画面のもっちー（#74）
+    static let launchMocchi = "もっちー"
+    /// チュートリアルのもっちーの吹き出し（#74 PR3。画面に出し、読み上げる）
+    static let tutorialQuestion = "「あ」は どれかな？"
+    static let tutorialRetry = "おしいね！ もういちど"
+    static let tutorialPraise = "できたね！"
+    /// チュートリアルの終わりのボタン（初回はゲームに入る／設定から開いたときは閉じる）
+    static let tutorialPlay = "あそぶ"
+    static let tutorialClose = "とじる"
+    /// 吹き出しをもう一度読むボタン・閉じるボタンの読み上げ
+    static let tutorialReplay = "もういちど きく"
+    static let tutorialDismiss = "チュートリアルを とじる"
 
     static func stars(_ earned: Int, total: Int = 3) -> String {
         "スター \(earned)こ（\(total)こ中）"
     }
 
-    static func levelButton(level: Int, title: String, stars: Int, isUnlocked: Bool, isRecommended: Bool) -> String {
+    /// `starsNeeded` はロック中のレベルが開くまでのスターの数（#74 PR4）。nil なら読まない
+    static func levelButton(
+        level: Int,
+        title: String,
+        stars: Int,
+        isUnlocked: Bool,
+        isRecommended: Bool,
+        starsNeeded: Int? = nil
+    ) -> String {
         var parts = ["レベル \(level)", title]
         if isUnlocked {
             parts.append(self.stars(stars))
             if isRecommended {
-                parts.append("おすすめ")
+                parts.append(homeRecommended)
             }
         } else {
             parts.append("ロック中")
+            if let starsNeeded {
+                parts.append("スター あと \(starsNeeded)こで ひらく")
+            }
         }
         return parts.joined(separator: "、")
+    }
+
+    // MARK: - ホーム (#74 PR4)
+
+    static let homeGreeting = "どれで あそぶ？"
+    static let homeRecommended = "おすすめ"
+
+    static func homeTotalStars(_ count: Int) -> String {
+        "スター \(count)こ"
+    }
+
+    // MARK: - ゲーム (#74 PR5)
+
+    /// 出題のもっちーの吹き出し。チュートリアルと同じ話し方にする
+    static func gameQuestion(_ hiragana: String) -> String {
+        "「\(hiragana)」は どれかな？"
+    }
+
+    static let gamePraise = "できたね！"
+    static let gameReveal = "おしいね！ こたえは これだよ"
+
+    /// 終了画面の結果の文。子どもに伝わりにくい ％ は使わない
+    static func gameResult(score: Int, total: Int) -> String {
+        "\(total)もんの うち \(score)もん せいかい"
+    }
+
+    static let gameNextLevel = "つぎの レベル"
+    static let gameRetry = "もういちど"
+    static let gameBack = "もどる"
+
+    /// 新しいレベルが開いたときの知らせ
+    static let gameUnlockTitle = "あたらしい レベルが ひらいたよ！"
+    static let gameUnlockClose = "とじる"
+
+    static func gameUnlockMessage(level: Int) -> String {
+        "レベル \(level)で あそべるよ"
     }
 
     static func answerChoice(reading: String) -> String {

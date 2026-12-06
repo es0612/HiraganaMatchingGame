@@ -17,7 +17,6 @@ struct GameView: View {
     @State private var nextLevelWasUnlockedBeforeGame = false
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     @Environment(\.verticalSizeClass) var verticalSizeClass
-    @Environment(\.colorScheme) var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     init(selectedLevel: Int = 1,
@@ -55,63 +54,50 @@ struct GameView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                LinearGradient(
-                    colors: colorScheme == .dark ? [
-                        Color.pink.opacity(0.03),
-                        Color.orange.opacity(0.02),
-                        Color.blue.opacity(0.02)
-                    ] : [
-                        Color.pink.opacity(0.08),
-                        Color.orange.opacity(0.06),
-                        Color.blue.opacity(0.04)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .ignoresSafeArea()
+                AppPalette.skyLight.color
+                    .ignoresSafeArea()
                 
                 VStack(spacing: 0) {
-                    // 選択肢がスクロールせずに全部見える、いちばん大きい段階を使う（#80）。
-                    // どの段階にも収まらないときだけ、今までどおりスクロールで見せる
-                    ViewThatFits(in: .vertical) {
-                        gameContent(scale: .regular)
-                        gameContent(scale: .compact)
-                        gameContent(scale: .minimum)
-                        ScrollView {
-                            gameContent(scale: .minimum)
-                        }
-                    }
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    
-                    BottomControlsView(
-                        currentQuestion: gameViewModel.currentQuestion,
-                        totalQuestions: gameViewModel.totalQuestions,
-                        score: gameViewModel.score,
-                        isGameCompleted: gameViewModel.isGameCompleted,
-                        showHints: userSettings?.showHints == true,
-                        onBackToLevelSelection: onBackToLevelSelection,
-                        onRestart: onRestart,
-                        onShowHint: showHintAlert,
-                        completedGameButtonsView: AnyView(
-                            CompletedGameButtonsView(
-                                selectedLevel: selectedLevel,
+                    if phase == .finished {
+                        // 時間切れで終わったときも、答えの表示に関係なく終了画面を出す（#141）
+                        GameEndView(
+                            model: GameEndModel.make(
+                                level: selectedLevel,
+                                score: gameViewModel.score,
+                                totalQuestions: gameViewModel.totalQuestions,
                                 earnedStars: gameViewModel.earnedStars,
-                                levelProgressionService: levelProgressionService,
-                                onBackToLevelSelection: onBackToLevelSelection,
-                                onRestart: onRestart,
-                                onNextLevel: onNextLevel
-                            )
+                                service: levelProgressionService
+                            ),
+                            isCompact: isWide(geometry.size),
+                            onNextLevel: onNextLevel,
+                            onRestart: onRestart,
+                            onBack: onBackToLevelSelection
                         )
-                    )
-                    .padding()
-                    .padding(.bottom, max(geometry.safeAreaInsets.bottom, 10))
-                    .background(
-                        colorScheme == .dark ?
-                            Color(.systemBackground).opacity(0.9) :
-                            Color.white.opacity(0.9)
-                    )
+                        .frame(maxHeight: .infinity)
+                    } else {
+                        // 選択肢がスクロールせずに全部見える、いちばん大きい段階を使う（#80）。
+                        // どの段階にも収まらないときだけ、今までどおりスクロールで見せる
+                        let isWide = isWide(geometry.size)
+                        ViewThatFits(in: .vertical) {
+                            gameContent(scale: .regular, isWide: isWide)
+                            gameContent(scale: .compact, isWide: isWide)
+                            gameContent(scale: .minimum, isWide: isWide)
+                            ScrollView {
+                                gameContent(scale: .minimum, isWide: isWide)
+                            }
+                        }
+                        .frame(maxHeight: .infinity, alignment: .top)
+                        
+                        BottomControlsView(
+                            showHints: userSettings?.showHints == true,
+                            onBackToLevelSelection: onBackToLevelSelection,
+                            onShowHint: showHintAlert
+                        )
+                        .padding()
+                        .padding(.bottom, max(geometry.safeAreaInsets.bottom, 10))
+                        .background(AppPalette.white.color)
+                    }
                 }
-                .accessibilityIdentifier("ゲーム画面")
             }
             
             // パーティクルエフェクト（「視差効果を減らす」が ON なら出さない #34）
@@ -145,6 +131,8 @@ struct GameView: View {
                         showLevelUnlockNotification = false
                     }
                 }
+                // GeometryReader は中身を左上に置くので、画面いっぱいの枠で真ん中に置く（#74 PR5 最終レビュー M3）
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .zIndex(100)
             }
         }
@@ -187,69 +175,81 @@ struct GameView: View {
     
     // MARK: - Private Views
     
-    private func gameContent(scale: GameLayoutScale) -> some View {
+    /// `isWide` は iPhone の横向き（`GameLayout.isWide`。#74 PR5）
+    private func gameContent(scale: GameLayoutScale, isWide: Bool) -> some View {
         VStack(spacing: scale.spacing) {
             headerView
                 .accessibilityIdentifier("ゲームヘッダー")
             
-            if gameViewModel.showFeedback && !isRevealingAnswer {
-                FeedbackView(
-                    lastAnswerCorrect: gameViewModel.lastAnswerCorrect,
-                    isGameCompleted: gameViewModel.isGameCompleted,
-                    earnedStars: gameViewModel.earnedStars,
-                    gameResultView: AnyView(
-                        GameResultView(
-                            score: gameViewModel.score,
-                            totalQuestions: gameViewModel.totalQuestions,
-                            earnedStars: gameViewModel.earnedStars,
-                            accuracy: gameViewModel.getGameStats().accuracy
-                        )
-                    )
-                )
+            if phase == .praising {
+                // 正解したら、問題の代わりにもっちーがにっこりしてほめる（#74 PR5）
+                GamePraiseView(isCompact: scale != .regular || isWide)
+            } else if isWide {
+                // 横向きは、左に問題のカード、右に吹き出しと選択肢を置く（縦に積むと選択肢が下の帯の裏に隠れた）
+                HStack(alignment: .center, spacing: scale.spacing) {
+                    hiraganaCard(scale: scale)
+                    VStack(spacing: scale.spacing) {
+                        mocchiBubble(isCompact: true)
+                        hint
+                        answerChoices(scale: scale, isWide: true)
+                    }
+                }
             } else {
-                questionArea(scale: scale)
+                VStack(spacing: scale.spacing) {
+                    mocchiBubble(isCompact: scale != .regular)
+                    hiraganaCard(scale: scale)
+                    hint
+                    answerChoices(scale: scale, isWide: false)
+                }
             }
         }
         .padding()
     }
     
-    private func questionArea(scale: GameLayoutScale) -> some View {
-        VStack(spacing: scale.spacing) {
-            InstructionTextView(isRevealingAnswer: isRevealingAnswer)
-            
-            HiraganaCardView(
-                currentHiragana: gameViewModel.currentHiragana,
-                showFeedback: gameViewModel.showFeedback && !isRevealingAnswer,
-                score: gameViewModel.score,
-                scale: scale
-            ) { gameViewModel.playHiraganaSound() }
-            
-            // ヒント表示
-            if showHint {
-                HintView(
-                    hintText: hintText
-                ) {
-                    withAnimation(.easeInOut(duration: 0.3)) {
-                        showHint = false
-                    }
+    /// 出題の文とまちがいのはげましは、もっちーの吹き出しで出す（#74 PR5）
+    @ViewBuilder
+    private func mocchiBubble(isCompact: Bool) -> some View {
+        if let line = GameMocchiLine.make(phase: phase, currentHiragana: gameViewModel.currentHiragana, isHintShown: showHint) {
+            MocchiBubbleRow(line: line, isCompact: isCompact)
+        }
+    }
+    
+    private func hiraganaCard(scale: GameLayoutScale) -> some View {
+        HiraganaCardView(
+            currentHiragana: gameViewModel.currentHiragana,
+            showFeedback: gameViewModel.showFeedback && !isRevealingAnswer,
+            score: gameViewModel.score,
+            scale: scale
+        ) { gameViewModel.playHiraganaSound() }
+    }
+    
+    @ViewBuilder
+    private var hint: some View {
+        if showHint {
+            HintView(
+                hintText: hintText
+            ) {
+                withAnimation(.easeInOut(duration: 0.3)) {
+                    showHint = false
                 }
             }
-            
-            AnswerChoicesView(
-                answerChoices: gameViewModel.answerChoices,
-                showFeedback: gameViewModel.showFeedback,
-                isProcessingAnswer: gameViewModel.isProcessingAnswer,
-                currentHiragana: gameViewModel.currentHiragana,
-                isLandscape: isLandscape,
-                scale: scale,
-                isRevealingAnswer: isRevealingAnswer,
-                revealedAnswer: gameViewModel.revealedAnswer,
-                selectedAnswer: gameViewModel.selectedAnswer
-            ) { selectedAnswer in
-                gameViewModel.selectAnswer(selectedAnswer)
-            }
         }
-        .accessibilityIdentifier("ゲームエリア")
+    }
+    
+    private func answerChoices(scale: GameLayoutScale, isWide: Bool) -> some View {
+        AnswerChoicesView(
+            answerChoices: gameViewModel.answerChoices,
+            showFeedback: gameViewModel.showFeedback,
+            isProcessingAnswer: gameViewModel.isProcessingAnswer,
+            currentHiragana: gameViewModel.currentHiragana,
+            isLandscape: isWide || isLandscape,
+            scale: scale,
+            isRevealingAnswer: isRevealingAnswer,
+            revealedAnswer: gameViewModel.revealedAnswer,
+            selectedAnswer: gameViewModel.selectedAnswer
+        ) { selectedAnswer in
+            gameViewModel.selectAnswer(selectedAnswer)
+        }
     }
     
     private var headerView: some View {
@@ -297,9 +297,23 @@ struct GameView: View {
     
     // MARK: - Computed Properties
     
+    /// 今の場面（#74 PR5）
+    private var phase: GamePhase {
+        GamePhase.make(
+            showFeedback: gameViewModel.showFeedback,
+            lastAnswerCorrect: gameViewModel.lastAnswerCorrect,
+            isGameCompleted: gameViewModel.isGameCompleted
+        )
+    }
+    
     /// 間違えたあと、問題と選択肢を残して正解を見せている間（#82）
     private var isRevealingAnswer: Bool {
         gameViewModel.showFeedback && !gameViewModel.lastAnswerCorrect && !gameViewModel.isGameCompleted
+    }
+    
+    /// iPhone の横向きか（`GameLayout.isWide`。#74 PR5 最終レビュー I3）
+    private func isWide(_ size: CGSize) -> Bool {
+        GameLayout.isWide(width: size.width, height: size.height, verticalSizeClass: verticalSizeClass)
     }
     
     private var isLandscape: Bool {

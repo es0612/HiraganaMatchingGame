@@ -6,18 +6,12 @@ struct ProgressBarView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(Color.gray.opacity(0.2))
+                Capsule()
+                    .fill(AppPalette.ink.color.opacity(0.1))
                     .frame(height: 10)
                 
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(
-                        LinearGradient(
-                            colors: [Color.green.opacity(0.8), Color.blue.opacity(0.6)],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
+                Capsule()
+                    .fill(AppPalette.sky.color)
                     .frame(width: geometry.size.width * progress, height: 10)
                     .animation(.easeInOut(duration: 0.3), value: progress)
             }

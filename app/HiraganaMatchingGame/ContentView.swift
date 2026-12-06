@@ -118,7 +118,7 @@ struct ContentView: View {
             .appTextSizeLimit()
             .opacity(showLaunchScreen ? 0 : 1)
             .sheet(isPresented: $showTutorial) {
-                TutorialView(isPresented: $showTutorial)
+                TutorialView(isPresented: $showTutorial, entry: .firstLaunch, onPlay: startFirstGame)
                     .onDisappear {
                         userSettings?.markTutorialAsCompleted()
                         do {
@@ -180,6 +180,11 @@ struct ContentView: View {
                 print("Failed to save user settings: \(error)")
             }
         }
+    }
+    
+    /// 練習の 1 問を解いたら、レベル選択に戻らずレベル 1 に入る（#74 PR3）
+    private func startFirstGame() {
+        currentScreen = .game(level: 1)
     }
     
     private func checkAndShowTutorial() {
