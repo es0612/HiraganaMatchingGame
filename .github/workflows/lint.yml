@@ -36,6 +36,11 @@ jobs:
           swiftlint --strict
           echo "✅ Lint analysis completed"
 
+      - name: Direct Colors Check
+        run: |
+          # 画面のコード（app/HiraganaMatchingGame/Views）に色を直接書かない。DesignSystem の AppPalette などを使う (#74 PR6)
+          python3 scripts/check-direct-colors.py
+
       - name: Quality Gate Summary
         run: |
           echo "🎯 Code quality checks completed successfully!"

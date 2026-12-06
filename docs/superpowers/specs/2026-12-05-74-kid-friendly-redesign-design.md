@@ -120,6 +120,8 @@ PR4 の後（2026-12-06）: ④ `Views/` 全体で 45 行、`Views/LevelSelectio
 
 PR5 の後（2026-12-06）: ④ 同じ式で `Views/` 全体 45 行 → 18 行、`Views/Game/` は 27 行 → 0 行（`colorScheme` と `LinearGradient` も 0 行）。残りは PR6 の画面（設定・コレクション・実績・保護者ゲート）。
 
+PR6 の後（2026-12-06）: ④ 同じ式で `Views/` 全体 18 行 → 0 行。`.red` のような省略形・`.secondary`・`colorScheme`・グラデーションまで数える広い式（`scripts/check-direct-colors.py`）でも 114 行 → 0 行（紙吹雪の 2 行を含む）。CI の `lint` ジョブで 0 行を保つ。
+
 ## 7. 追加で決まったこと（PO 判断 2026-12-05）
 
 | 論点 | 決定 | 計画への影響 |
