@@ -35,6 +35,10 @@ NOT_COUNTED = [
     "let isPrimary = true",
     ".font(.title2)",
     "// .foregroundColor(.red) はコメントなので数えない",
+    # 文字の太さの .black は色ではない（最終レビュー）
+    ".fontWeight(.black)",
+    ".font(.system(size: 10, weight: .black))",
+    "Text(title) // .red は行の後ろのコメントなので数えない",
 ]
 
 
@@ -70,6 +74,18 @@ class CommandTests(unittest.TestCase):
             result = self.run_script(tmp)
             self.assertEqual(result.returncode, 1)
             self.assertIn("A.swift:2:", result.stdout)
+
+    def test_exit_2_when_path_missing(self):
+        # Views/ を動かしたときに、何も調べずに緑にならない（最終レビュー）
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self.run_script(pathlib.Path(tmp, "nothing-here"), "--count")
+            self.assertEqual(result.returncode, 2)
+
+    def test_exit_2_when_no_swift_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pathlib.Path(tmp, "README.md").write_text(".red\n")
+            result = self.run_script(tmp, "--count")
+            self.assertEqual(result.returncode, 2)
 
     def test_exit_0_when_clean(self):
         with tempfile.TemporaryDirectory() as tmp:
