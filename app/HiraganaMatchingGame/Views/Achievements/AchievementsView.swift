@@ -4,7 +4,6 @@ struct AchievementsView: View {
     @State private var starUnlockService: StarUnlockService
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     @Environment(\.verticalSizeClass) var verticalSizeClass
-    @Environment(\.colorScheme) var colorScheme
     
     let onBackPressed: () -> Void
     
@@ -17,15 +16,9 @@ struct AchievementsView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                LinearGradient(
-                    colors: [
-                        colorScheme == .dark ? Color.purple.opacity(0.05) : Color.purple.opacity(0.1),
-                        colorScheme == .dark ? Color.indigo.opacity(0.05) : Color.indigo.opacity(0.1)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .ignoresSafeArea()
+                // 背景は平らな skyLight（グラデーションと colorScheme の分岐はやめた。#74 PR6）
+                AppPalette.skyLight.color
+                    .ignoresSafeArea()
                 
                 ScrollView {
                     VStack(spacing: 20) {
@@ -47,7 +40,7 @@ struct AchievementsView: View {
             Button(action: onBackPressed) {
                 Image(systemName: "arrow.left.circle.fill")
                     .font(.title2)
-                    .foregroundColor(colorScheme == .dark ? .white : .primary)
+                    .foregroundStyle(AppPalette.ink.color)
             }
             .accessibilityLabel(AccessibilityText.back)
             
@@ -57,11 +50,11 @@ struct AchievementsView: View {
                 Text("実績・統計")
                     .font(.title2)
                     .fontWeight(.bold)
-                    .foregroundColor(colorScheme == .dark ? .white : .primary)
+                    .foregroundStyle(AppPalette.ink.color)
                 
                 Text("あなたの成長記録")
                     .font(.caption)
-                    .foregroundColor(colorScheme == .dark ? .gray : .secondary)
+                    .foregroundStyle(AppPalette.inkSoft.color)
             }
             
             Spacer()
@@ -79,85 +72,77 @@ struct AchievementsView: View {
             Text("統計情報")
                 .font(.headline)
                 .fontWeight(.bold)
-                .foregroundColor(colorScheme == .dark ? .white : .primary)
+                .foregroundStyle(AppPalette.ink.color)
             
             LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 2), spacing: 15) {
                 statisticCard(
                     title: "総スター数",
                     value: "\(stats.totalStars)",
-                    icon: "star.fill",
-                    color: .yellow
+                    icon: "star.fill"
                 )
                 
                 statisticCard(
                     title: "クリア済み",
                     value: "\(stats.totalLevelsCompleted)",
-                    icon: "checkmark.circle.fill",
-                    color: .green
+                    icon: "checkmark.circle.fill"
                 )
                 
                 statisticCard(
                     title: "平均スター",
                     value: String(format: "%.1f", stats.averageStarsPerLevel),
-                    icon: "chart.line.uptrend.xyaxis",
-                    color: .blue
+                    icon: "chart.line.uptrend.xyaxis"
                 )
                 
                 statisticCard(
                     title: "最高連続",
                     value: "\(stats.highestStreak)",
-                    icon: "flame.fill",
-                    color: .red
+                    icon: "flame.fill"
                 )
                 
                 statisticCard(
                     title: "プレイ時間",
                     value: formatTime(stats.totalTimePlayed),
-                    icon: "clock.fill",
-                    color: .orange
+                    icon: "clock.fill"
                 )
                 
                 statisticCard(
                     title: "平均正解率",
                     value: "\(Int(stats.averageAccuracy * 100))%",
-                    icon: "target",
-                    color: .purple
+                    icon: "target"
                 )
             }
         }
         .padding()
-        .background(
-            RoundedRectangle(cornerRadius: 15)
-                .fill(colorScheme == .dark ? Color(.systemGray6).opacity(0.3) : Color.white.opacity(0.8))
-                .shadow(
-                    color: colorScheme == .dark ? .white.opacity(0.1) : .black.opacity(0.1),
-                    radius: 5
-                )
-        )
+        // 影は形だけに付ける（中の文字に影を乗せない）
+        .background {
+            RoundedRectangle(cornerRadius: AppRadius.large)
+                .fill(AppPalette.white.color)
+                .appCardShadow()
+        }
     }
     
-    private func statisticCard(title: String, value: String, icon: String, color: Color) -> some View {
+    /// 統計のタイル。白いカードの中なので skyLight で塗り、アイコンは skyDeep（項目ごとの色はやめた。#74 PR6）
+    private func statisticCard(title: String, value: String, icon: String) -> some View {
         VStack(spacing: 8) {
             Image(systemName: icon)
                 .font(.title2)
-                .foregroundColor(color)
+                .foregroundStyle(AppPalette.skyDeep.color)
             
             Text(value)
                 .font(.title3)
                 .fontWeight(.bold)
-                .foregroundColor(colorScheme == .dark ? .white : .primary)
+                .foregroundStyle(AppPalette.ink.color)
             
             Text(title)
                 .font(.caption)
-                .foregroundColor(colorScheme == .dark ? .gray : .secondary)
+                .foregroundStyle(AppPalette.inkSoft.color)
                 .multilineTextAlignment(.center)
         }
         .frame(minHeight: 80)
         .frame(maxWidth: .infinity)
         .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(color.opacity(0.1))
-                .stroke(color.opacity(0.3), lineWidth: 1)
+            RoundedRectangle(cornerRadius: AppRadius.medium)
+                .fill(AppPalette.skyLight.color)
         )
     }
     
@@ -169,11 +154,11 @@ struct AchievementsView: View {
             Text("実績")
                 .font(.headline)
                 .fontWeight(.bold)
-                .foregroundColor(colorScheme == .dark ? .white : .primary)
+                .foregroundStyle(AppPalette.ink.color)
             
             Text("獲得した実績: \(unlockedAchievements.count)/\(allAchievements.count)")
                 .font(.subheadline)
-                .foregroundColor(colorScheme == .dark ? .gray : .secondary)
+                .foregroundStyle(AppPalette.inkSoft.color)
             
             LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: isLandscape ? 3 : 2), spacing: 20) {
                 ForEach(allAchievements, id: \.self) { achievement in
@@ -183,83 +168,71 @@ struct AchievementsView: View {
         }
     }
     
+    /// 達成した実績は sunny の円に ink のアイコン、まだのものは薄い円に inkSoft のアイコン
+    /// （実績ごとの 6 色はやめて 1 色にした。PO 判断 2026-12-06、#74 PR6）。説明文は薄くしない
     private func achievementCard(_ achievement: Achievement, isUnlocked: Bool) -> some View {
         VStack(spacing: 12) {
             ZStack {
                 Circle()
-                    .fill(isUnlocked ? achievement.iconColor :
-                        (colorScheme == .dark ? Color(.systemGray5).opacity(0.3) : Color.gray.opacity(0.3))
-                    )
+                    .fill(isUnlocked ? AppPalette.sunny.color : AppPalette.ink.color.opacity(0.08))
                     .frame(width: 60, height: 60)
-                    .shadow(
-                        color: colorScheme == .dark ?
-                            .white.opacity(isUnlocked ? 0.1 : 0.05) :
-                            .black.opacity(isUnlocked ? 0.2 : 0.1),
-                        radius: 3
-                    )
                 
                 Image(systemName: achievement.iconName)
                     .font(.title2)
-                    .foregroundColor(isUnlocked ? .white : .gray)
+                    .foregroundStyle(isUnlocked ? AppPalette.ink.color : AppPalette.inkSoft.color)
             }
             
             VStack(spacing: 4) {
                 Text(achievement.rawValue)
                     .font(.headline)
                     .fontWeight(.bold)
-                    .foregroundColor(isUnlocked ?
-                        (colorScheme == .dark ? .white : .primary) :
-                        (colorScheme == .dark ? .gray : .gray)
-                    )
+                    .foregroundStyle(isUnlocked ? AppPalette.ink.color : AppPalette.inkSoft.color)
                     .multilineTextAlignment(.center)
                 
                 Text(achievement.description)
                     .font(.caption)
-                    .foregroundColor(colorScheme == .dark ? .gray : .secondary)
+                    .foregroundStyle(AppPalette.inkSoft.color)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
             }
             
-            if isUnlocked {
-                HStack(spacing: 4) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.caption)
-                        .foregroundColor(.green)
-                    
-                    Text("達成済み")
-                        .font(.caption2)
-                        .fontWeight(.bold)
-                        .foregroundColor(.green)
-                }
-            } else {
-                Text("未達成")
-                    .font(.caption2)
-                    .foregroundColor(colorScheme == .dark ? .gray : .gray)
-            }
+            achievementStatus(isUnlocked: isUnlocked)
         }
         .frame(height: 160)
         .frame(maxWidth: .infinity)
         .padding()
-        .background(
-            RoundedRectangle(cornerRadius: 15)
-                .fill(isUnlocked ?
-                    (colorScheme == .dark ? Color(.systemGray6) : Color.white) :
-                    (colorScheme == .dark ? Color(.systemGray5).opacity(0.1) : Color.gray.opacity(0.1))
-                )
-                .stroke(
-                    isUnlocked ? achievement.iconColor.opacity(0.5) :
-                        (colorScheme == .dark ? Color(.systemGray4).opacity(0.3) : Color.gray.opacity(0.3)),
-                    lineWidth: 2
-                )
-                .shadow(
-                    color: colorScheme == .dark ?
-                        .white.opacity(isUnlocked ? 0.1 : 0.05) :
-                        .black.opacity(isUnlocked ? 0.1 : 0.05),
-                    radius: 3
-                )
-        )
+        .background(achievementCardBackground(isUnlocked: isUnlocked))
         .scaleEffect(isUnlocked ? 1.0 : 0.95)
         .animation(.easeInOut(duration: 0.2), value: isUnlocked)
+    }
+    
+    @ViewBuilder
+    private func achievementStatus(isUnlocked: Bool) -> some View {
+        if isUnlocked {
+            HStack(spacing: 4) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.caption)
+                Text("達成済み")
+                    .font(.caption2)
+                    .fontWeight(.bold)
+            }
+            .foregroundStyle(AppPalette.success.color)
+        } else {
+            Text("未達成")
+                .font(.caption2)
+                .foregroundStyle(AppPalette.inkSoft.color)
+        }
+    }
+    
+    /// 達成したカードは白に sunny のふちと影。まだのカードは薄い白で影なし
+    private func achievementCardBackground(isUnlocked: Bool) -> some View {
+        RoundedRectangle(cornerRadius: AppRadius.medium)
+            .fill(isUnlocked ? AppPalette.white.color : AppPalette.white.color.opacity(0.6))
+            .stroke(
+                isUnlocked ? AppPalette.sunny.color : AppPalette.ink.color.opacity(0.1),
+                lineWidth: 2
+            )
+            .appCardShadow(isVisible: isUnlocked)
     }
     
     // MARK: - Helper Functions
@@ -279,21 +252,6 @@ struct AchievementsView: View {
     
     private var isLandscape: Bool {
         horizontalSizeClass == .regular && verticalSizeClass == .compact
-    }
-}
-
-// MARK: - Achievement Extensions
-
-extension Achievement {
-    var iconColor: Color {
-        switch self {
-        case .firstCompletion: return .blue
-        case .perfectScore: return .yellow
-        case .speedRun: return .orange
-        case .streak: return .red
-        case .collector: return .green
-        case .master: return .purple
-        }
     }
 }
 
