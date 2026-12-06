@@ -36,7 +36,7 @@ struct SettingsView: View {
                                     Text("音量")
                                     Spacer()
                                     Text(viewModel.formattedSoundVolume())
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(AppPalette.inkSoft.color)
                                 }
                                 Slider(value: $viewModel.soundVolume, in: 0 ... 1)
                             }
@@ -65,7 +65,7 @@ struct SettingsView: View {
                                     Text("プレイ時間制限")
                                     Spacer()
                                     Text(viewModel.formattedPlaytimeLimit())
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(AppPalette.inkSoft.color)
                                 }
                                 Stepper(
                                     value: $viewModel.playtimeLimit,
@@ -100,10 +100,7 @@ struct SettingsView: View {
                                     Text("設定をリセット")
                                     Spacer()
                                 }
-                                .foregroundStyle(.red)
-                                .padding()
-                                .background(Color.red.opacity(0.1))
-                                .cornerRadius(10)
+                                .modifier(DestructiveRowStyle())
                             }
                         
                             Button(action: {
@@ -114,36 +111,31 @@ struct SettingsView: View {
                                     Text("プレイデータをリセット")
                                     Spacer()
                                 }
-                                .foregroundStyle(.orange)
-                                .padding()
-                                .background(Color.orange.opacity(0.1))
-                                .cornerRadius(10)
+                                .modifier(DestructiveRowStyle())
                             }
                         
                             VStack(spacing: 12) {
                                 NavigationLink(destination: LicenseView()) {
                                     HStack {
                                         Image(systemName: "doc.text")
+                                            .foregroundStyle(AppPalette.skyDeep.color)
                                         Text("ライセンス情報")
                                         Spacer()
                                         Image(systemName: "chevron.right")
                                     }
-                                    .padding()
-                                    .background(Color.blue.opacity(0.1))
-                                    .cornerRadius(10)
+                                    .modifier(NavigationRowStyle())
                                 }
                                 .buttonStyle(PlainButtonStyle())
                             
                                 NavigationLink(destination: AboutView()) {
                                     HStack {
                                         Image(systemName: "info.circle")
+                                            .foregroundStyle(AppPalette.skyDeep.color)
                                         Text("アプリについて")
                                         Spacer()
                                         Image(systemName: "chevron.right")
                                     }
-                                    .padding()
-                                    .background(Color.green.opacity(0.1))
-                                    .cornerRadius(10)
+                                    .modifier(NavigationRowStyle())
                                 }
                                 .buttonStyle(PlainButtonStyle())
                             
@@ -152,13 +144,12 @@ struct SettingsView: View {
                                 }) {
                                     HStack {
                                         Image(systemName: "questionmark.circle")
+                                            .foregroundStyle(AppPalette.skyDeep.color)
                                         Text("チュートリアルを見る")
                                         Spacer()
                                         Image(systemName: "chevron.right")
                                     }
-                                    .padding()
-                                    .background(Color.purple.opacity(0.1))
-                                    .cornerRadius(10)
+                                    .modifier(NavigationRowStyle())
                                 }
                                 .buttonStyle(PlainButtonStyle())
                             }
@@ -168,6 +159,9 @@ struct SettingsView: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, 20)
             }
+            // 画面の背景と文字の色（#74 PR6）
+            .foregroundStyle(AppPalette.ink.color)
+            .background(AppPalette.skyLight.color.ignoresSafeArea())
             .navigationTitle("設定")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
@@ -177,7 +171,7 @@ struct SettingsView: View {
                     }) {
                         Image(systemName: "chevron.left")
                             .font(.title2)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(AppPalette.ink.color)
                     }
                     .accessibilityLabel(AccessibilityText.back)
                 }
@@ -238,16 +232,19 @@ struct SettingsSection<Content: View>: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title)
                 .font(.headline)
-                .foregroundStyle(.primary)
+                .foregroundStyle(AppPalette.ink.color)
                 .padding(.horizontal, 4)
             
             VStack(alignment: .leading, spacing: 8) {
                 content
             }
             .padding()
-            .background(Color(.systemGray6))
-            .cornerRadius(12)
-            .shadow(color: .black.opacity(0.05), radius: 2, x: 0, y: 1)
+            // 影は形だけに付ける（中の文字に影を乗せない）
+            .background {
+                RoundedRectangle(cornerRadius: AppRadius.large)
+                    .fill(AppPalette.white.color)
+                    .appCardShadow()
+            }
         }
     }
 }
@@ -285,6 +282,9 @@ struct LicenseView: View {
             }
             .padding()
         }
+        .foregroundStyle(AppPalette.ink.color)
+        // 押して開く画面は、ナビゲーションの入れ物ごと塗る（ScrollView の背景だけだと右の端が白く残った）
+        .containerBackground(AppPalette.skyLight.color, for: .navigation)
         .navigationTitle("ライセンス情報")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -301,14 +301,17 @@ struct LicenseItem: View {
                 .font(.headline)
             Text(description)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppPalette.inkSoft.color)
             Text(license)
                 .font(.caption)
-                .foregroundStyle(.blue)
+                .foregroundStyle(AppPalette.skyDeep.color)
         }
         .padding()
-        .background(Color.gray.opacity(0.1))
-        .cornerRadius(8)
+        .background {
+            RoundedRectangle(cornerRadius: AppRadius.medium)
+                .fill(AppPalette.white.color)
+                .appCardShadow()
+        }
     }
 }
 
@@ -328,7 +331,7 @@ struct AboutView: View {
                     if let versionText = AboutText.version(infoDictionary: Bundle.main.infoDictionary) {
                         Text(versionText)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppPalette.inkSoft.color)
                     }
                 }
                 
@@ -351,12 +354,18 @@ struct AboutView: View {
                     .font(.body)
                 }
                 .padding()
-                .background(Color.gray.opacity(0.1))
-                .cornerRadius(12)
+                .background {
+                    RoundedRectangle(cornerRadius: AppRadius.large)
+                        .fill(AppPalette.white.color)
+                        .appCardShadow()
+                }
                 
             }
             .padding()
         }
+        .foregroundStyle(AppPalette.ink.color)
+        // 押して開く画面は、ナビゲーションの入れ物ごと塗る（ScrollView の背景だけだと右の端が白く残った）
+        .containerBackground(AppPalette.skyLight.color, for: .navigation)
         .navigationTitle("アプリについて")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -365,5 +374,35 @@ struct AboutView: View {
 #Preview {
     SettingsView(modelContext: ModelContext(try! ModelContainer(for: UserSettings.self))) {
         print("Settings dismissed")
+    }
+}
+
+// MARK: - 行の見た目（#74 PR6）
+
+/// 消す系の行（「設定をリセット」など）。白いカードに error の文字とふち
+private struct DestructiveRowStyle: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .foregroundStyle(AppPalette.error.color)
+            .padding()
+            .background {
+                RoundedRectangle(cornerRadius: AppRadius.medium)
+                    .fill(AppPalette.white.color)
+                    .stroke(AppPalette.error.color.opacity(0.4), lineWidth: 1.5)
+            }
+    }
+}
+
+/// 別の画面に進む行（ライセンス・アプリについて・チュートリアル）。白いカードに ink の文字（アイコンは各行で skyDeep）
+private struct NavigationRowStyle: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .foregroundStyle(AppPalette.ink.color)
+            .padding()
+            .background {
+                RoundedRectangle(cornerRadius: AppRadius.medium)
+                    .fill(AppPalette.white.color)
+                    .stroke(AppPalette.ink.color.opacity(0.1), lineWidth: 1)
+            }
     }
 }

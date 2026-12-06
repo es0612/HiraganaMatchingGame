@@ -26,6 +26,7 @@ COUNTED = [
     ".background(RoundedRectangle(cornerRadius: 12).fill(Color.blue.opacity(0.12)))",
     ".foregroundStyle(.secondary)",
     "Color(.systemGray5)",
+    ".stroke(Color.secondary, lineWidth: 1)",
 ]
 
 NOT_COUNTED = [
@@ -61,7 +62,7 @@ class CommandTests(unittest.TestCase):
             pathlib.Path(tmp, "A.swift").write_text("\n".join(COUNTED + NOT_COUNTED) + "\n")
             result = self.run_script(tmp, "--count")
             self.assertEqual(result.returncode, 1)
-            self.assertEqual(result.stdout.strip(), "9")
+            self.assertEqual(result.stdout.strip(), str(len(COUNTED)))
 
     def test_lists_file_and_line(self):
         with tempfile.TemporaryDirectory() as tmp:

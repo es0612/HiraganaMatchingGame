@@ -18,7 +18,7 @@ _PATTERN = re.compile(
     "|".join(
         [
             r"Color\(red:",
-            rf"Color\.({_COLORS})\b",
+            rf"Color\.({_COLORS}|primary|secondary)\b",
             r"Color\(\.system",
             r"colorScheme",
             r"(Linear|Radial|Angular)Gradient",
