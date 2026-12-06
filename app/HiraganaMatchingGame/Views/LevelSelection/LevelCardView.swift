@@ -15,12 +15,16 @@ struct LevelCardView: View {
         Button(action: tap) {
             content
         }
-        .buttonStyle(.plain)
-        // .disabled にするとカード全体が薄くなり、行の文字や「あと N」が読みにくくなる。
-        // 押せないことは tap() の中で止め、読み上げは「ロック中」で伝える
+        // .plain は押せないときに中身を薄くし、行の文字や「あと N」が読みにくくなるので、自前の形にする
+        .buttonStyle(LevelCardButtonStyle())
+        // 押せないことは VoiceOver にも伝える（「ロック中」「淡色表示」と読む）
+        .disabled(!card.isUnlocked)
         .accessibilityLabel(card.accessibilityLabel)
         .accessibilityIdentifier("home.level.\(card.level)")
-        .onAppear(perform: startPulse)
+        // 起動後に進み具合を読み込んで、おすすめが別のカードに移ることがあるので、値の変化で点滅を決める
+        .onChange(of: card.isRecommended, initial: true) {
+            isPulsing = card.isRecommended && !reduceMotion
+        }
     }
 
     private var content: some View {
@@ -53,6 +57,10 @@ struct LevelCardView: View {
                 RoundedRectangle(cornerRadius: AppRadius.medium)
                     .stroke(AppPalette.sunny.color, lineWidth: 3)
                     .scaleEffect(isPulsing ? 1.05 : 1.0)
+                    .animation(
+                        isPulsing ? .easeInOut(duration: 1.5).repeatForever(autoreverses: true) : nil,
+                        value: isPulsing
+                    )
             }
         }
         .appCardShadow()
@@ -98,12 +106,12 @@ struct LevelCardView: View {
             onTap()
         }
     }
+}
 
-    /// おすすめの枠の点滅。「視差効果を減らす」がオンなら止める (#34)
-    private func startPulse() {
-        guard card.isRecommended, !reduceMotion else { return }
-        withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) {
-            isPulsing = true
-        }
+/// 押せないときも中身を薄くしないボタンの形（#74 PR4）
+private struct LevelCardButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.8 : 1.0)
     }
 }
