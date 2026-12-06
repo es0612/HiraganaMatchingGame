@@ -38,6 +38,8 @@ class GameViewModel {
     private let isTestMode: Bool
     /// 間違えたときの「正解を読み上げてから次へ」。画面を離れたら止める
     private var feedbackTask: Task<Void, Never>?
+    /// 正解したあとに単語を読む Task。時間切れで終わったら取り消す（#74 PR5 最終レビュー）
+    private var praiseSpeechTask: Task<Void, Never>?
     
     init(gameLogicService: GameLogicService = GameLogicService(),
          audioService: AudioService = AudioService.createForTesting(),
@@ -109,6 +111,8 @@ class GameViewModel {
     }
     
     func selectAnswer(_ imageName: String) {
+        // 時間切れなどで終わったあとの答えは受け付けない（スコアと星・記録がずれる。#141）
+        guard !isGameCompleted else { return }
         guard currentQuestionIndex < currentQuestions.count else { return }
         guard !isProcessingAnswer else { return } // Prevent rapid clicking
         
@@ -129,9 +133,11 @@ class GameViewModel {
             
             // 正解音の再生完了後に選んだ単語をゆっくり読み上げる（テストモードでは無効）
             if !isTestMode {
-                Task {
+                praiseSpeechTask = Task {
                     // 正解音の再生時間分待機
                     try? await Task.sleep(nanoseconds: AppConstants.Timing.correctSoundDelay)
+                    // 待っている間に時間切れで終わったら、終了画面の上で読まない
+                    guard !Task.isCancelled else { return }
                     
                     // 選んだ画像に対応する日本語の単語を取得
                     if let japaneseWord = HiraganaDataManager.shared.getJapaneseWord(for: imageName) {
@@ -318,6 +324,8 @@ class GameViewModel {
         if timeRemaining > 0 {
             timeRemaining -= 1
         } else {
+            // 答えの後の読み上げを止めてから終える。最後の問題に正解して終わるときは読む（#74 PR5 最終レビュー）
+            cancelFeedbackTask()
             completeGame()
         }
     }
@@ -403,6 +411,8 @@ extension GameViewModel {
     private func revealCorrectAnswerThenContinue(word: String?, minimum: TimeInterval, isLastQuestion: Bool) async {
         let start = Date()
         try? await Task.sleep(nanoseconds: AppConstants.Timing.correctSoundDelay)
+        // 待っている間に時間切れや「もどる」で取り消されたら、読まない
+        guard !Task.isCancelled else { return }
         let limit = FeedbackTiming.maxRevealDuration - Date().timeIntervalSince(start)
         if let word {
             await FeedbackTiming.wait(atMost: limit) {
@@ -434,5 +444,7 @@ extension GameViewModel {
     private func cancelFeedbackTask() {
         feedbackTask?.cancel()
         feedbackTask = nil
+        praiseSpeechTask?.cancel()
+        praiseSpeechTask = nil
     }
 }

@@ -5,25 +5,20 @@ struct SoundButtonView: View {
     let onSoundButtonTapped: () -> Void
     
     var body: some View {
-        Button(action: {
+        Button {
             print("🎯 Sound button tapped for: \(currentHiragana)")
             onSoundButtonTapped()
-        }) {
+        } label: {
             Image(systemName: "speaker.wave.2.fill")
                 .font(.title3)
-                .foregroundColor(.white)
-                .frame(width: 40, height: 40)
-                .background(
+                .foregroundStyle(AppPalette.skyDeep.color)
+                .frame(width: 44, height: 44)
+                // 影は形だけに付ける（中の文字に影を乗せない）
+                .background {
                     Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: [Color.blue.opacity(0.8), Color.purple.opacity(0.6)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .shadow(color: .black.opacity(0.3), radius: 4, x: 0, y: 2)
-                )
+                        .fill(AppPalette.white.color)
+                        .appCardShadow()
+                }
         }
         .scaleEffect(1.0)
         .animation(.easeInOut(duration: 0.1), value: currentHiragana)

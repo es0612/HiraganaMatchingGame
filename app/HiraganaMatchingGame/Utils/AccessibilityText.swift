@@ -54,6 +54,33 @@ enum AccessibilityText {
         "スター \(count)こ"
     }
 
+    // MARK: - ゲーム (#74 PR5)
+
+    /// 出題のもっちーの吹き出し。チュートリアルと同じ話し方にする
+    static func gameQuestion(_ hiragana: String) -> String {
+        "「\(hiragana)」は どれかな？"
+    }
+
+    static let gamePraise = "できたね！"
+    static let gameReveal = "おしいね！ こたえは これだよ"
+
+    /// 終了画面の結果の文。子どもに伝わりにくい ％ は使わない
+    static func gameResult(score: Int, total: Int) -> String {
+        "\(total)もんの うち \(score)もん せいかい"
+    }
+
+    static let gameNextLevel = "つぎの レベル"
+    static let gameRetry = "もういちど"
+    static let gameBack = "もどる"
+
+    /// 新しいレベルが開いたときの知らせ
+    static let gameUnlockTitle = "あたらしい レベルが ひらいたよ！"
+    static let gameUnlockClose = "とじる"
+
+    static func gameUnlockMessage(level: Int) -> String {
+        "レベル \(level)で あそべるよ"
+    }
+
     static func answerChoice(reading: String) -> String {
         "\(reading)の絵"
     }

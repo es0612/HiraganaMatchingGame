@@ -12,7 +12,6 @@ struct AnswerChoicesView: View {
     var revealedAnswer: String?
     var selectedAnswer: String?
     let onAnswerSelected: (String) -> Void
-    @Environment(\.colorScheme) var colorScheme
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     @Environment(\.verticalSizeClass) var verticalSizeClass
     
@@ -21,7 +20,7 @@ struct AnswerChoicesView: View {
     }
     
     var body: some View {
-        // 説明文は InstructionTextView の 1 つだけにした（PO 判断 2026-11-01、#80）
+        // 説明文は 1 つだけにした（PO 判断 2026-11-01、#80）。#74 PR5 からは、もっちーの吹き出し（MocchiBubbleRow）
         VStack(spacing: 15) {
             if isLandscape {
                 HStack(spacing: 20) {
@@ -40,7 +39,7 @@ struct AnswerChoicesView: View {
     }
     
     private func answerChoiceButton(_ choice: HiraganaItem) -> some View {
-        Button(action: {
+        Button {
             // タップ時のハプティクスフィードバック
             let impactFeedback = UIImpactFeedbackGenerator(style: .light)
             impactFeedback.impactOccurred()
@@ -48,60 +47,34 @@ struct AnswerChoicesView: View {
             withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
                 onAnswerSelected(choice.imageName)
             }
-        }) {
-            VStack(spacing: 10) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 18)
-                        .fill(
-                            LinearGradient(
-                                colors: [Color.white, Color.blue.opacity(0.05)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .stroke(
-                            LinearGradient(
-                                colors: [Color.blue.opacity(0.3), Color.purple.opacity(0.2)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 2
-                        )
-                        .frame(width: choiceButtonSize, height: choiceButtonSize)
-                        .shadow(
-                            color: colorScheme == .dark ?
-                                Color.white.opacity(0.05) :
-                                Color.black.opacity(0.1),
-                            radius: colorScheme == .dark ? 2 : 4,
-                            x: 0,
-                            y: 2
-                        )
-                    
-                    // 絵文字を中央に配置
-                    Text(getEmojiForImageName(choice.imageName))
-                        .font(.system(size: choiceButtonSize * 0.55))
-                        .frame(width: choiceButtonSize, height: choiceButtonSize)
-                        .scaleEffect(showFeedback ? 1.2 : 1.0)
-                        .animation(.spring(response: 0.4, dampingFraction: 0.6), value: showFeedback)
-                }
-                
-                Text(getReadingForImageName(choice.imageName))
-                    .font(.caption)
-                    .fontWeight(.medium)
-                    .foregroundColor(colorScheme == .dark ? Color.white : Color.black)
-                    .multilineTextAlignment(.center)
-            }
+        } label: {
+            choiceCard(choice)
         }
         .buttonStyle(PlainButtonStyle())
         .disabled(showFeedback || isProcessingAnswer)
         .opacity(choiceOpacity(for: choice))
-        .scaleEffect(1.0)
         .animation(.spring(response: 0.6, dampingFraction: 0.8).delay(Double.random(in: 0 ... 0.3)), value: currentHiragana)
-        .onAppear {
-            // 選択肢ボタンが表示される時の楽しいアニメーション
-            withAnimation(.spring(response: 0.8, dampingFraction: 0.7).delay(Double.random(in: 0 ... 0.5))) {
-                // 小さな跳ねるアニメーション
-            }
+    }
+    
+    /// 選択肢 1 枚の見た目（#74 PR5。白いカードに絵文字、下に単語）
+    private func choiceCard(_ choice: HiraganaItem) -> some View {
+        VStack(spacing: 10) {
+            Text(getEmojiForImageName(choice.imageName))
+                .font(.system(size: choiceButtonSize * 0.55))
+                .frame(width: choiceButtonSize, height: choiceButtonSize)
+                // 影は形だけに付ける（中の文字に影を乗せない）
+                .background {
+                    RoundedRectangle(cornerRadius: AppRadius.medium)
+                        .fill(AppPalette.white.color)
+                        .appCardShadow()
+                }
+                .scaleEffect(showFeedback ? 1.2 : 1.0)
+                .animation(.spring(response: 0.4, dampingFraction: 0.6), value: showFeedback)
+            
+            Text(getReadingForImageName(choice.imageName))
+                .font(AppFont.rounded(.caption))
+                .foregroundStyle(AppPalette.ink.color)
+                .multilineTextAlignment(.center)
         }
     }
     
@@ -137,12 +110,12 @@ struct AnswerChoicesView: View {
     private func markOverlay(for choice: HiraganaItem) -> some View {
         switch mark(for: choice) {
         case .correct:
-            RoundedRectangle(cornerRadius: 22)
-                .stroke(Color.green, lineWidth: 5)
+            RoundedRectangle(cornerRadius: AppRadius.medium + 6)
+                .stroke(AppPalette.success.color, lineWidth: 5)
                 .padding(-6)
-                .overlay(alignment: .topTrailing) { markBadge(systemName: "circle", color: .green) }
+                .overlay(alignment: .topTrailing) { markBadge(systemName: "circle", color: AppPalette.success.color) }
         case .wrongSelection:
-            markBadge(systemName: "xmark", color: .red)
+            markBadge(systemName: "xmark", color: AppPalette.error.color)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
         case .none, .dimmed:
             EmptyView()
@@ -152,9 +125,9 @@ struct AnswerChoicesView: View {
     private func markBadge(systemName: String, color: Color) -> some View {
         Image(systemName: systemName)
             .font(.system(size: 22, weight: .heavy))
-            .foregroundColor(color)
+            .foregroundStyle(color)
             .padding(6)
-            .background(Circle().fill(Color.white))
+            .background(AppPalette.white.color, in: Circle())
             .offset(x: 10, y: -10)
             .accessibilityHidden(true)
     }

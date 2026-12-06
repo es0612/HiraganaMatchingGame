@@ -9,30 +9,16 @@ struct HiraganaCardView: View {
     
     var body: some View {
         ZStack {
-            // 背景カード
-            RoundedRectangle(cornerRadius: 20)
-                .fill(
-                    LinearGradient(
-                        colors: [Color.white, Color.pink.opacity(0.05)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .stroke(
-                    LinearGradient(
-                        colors: [Color.pink.opacity(0.6), Color.orange.opacity(0.4)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 4
-                )
+            // 背景カード（B ポップの黄色い「あ」カード）
+            RoundedRectangle(cornerRadius: AppRadius.large)
+                .fill(AppPalette.sunny.color)
                 .frame(width: scale.hiraganaCardSize, height: scale.hiraganaCardSize)
-                .shadow(color: .black.opacity(0.15), radius: 8, x: 0, y: 4)
+                .appCardShadow()
             
             // ひらがな文字を完全に中央配置
             Text(currentHiragana)
                 .font(.system(size: scale.hiraganaFontSize, weight: .bold, design: .rounded))
-                .foregroundColor(.black)
+                .foregroundStyle(AppPalette.ink.color)
                 .frame(width: scale.hiraganaCardSize, height: scale.hiraganaCardSize)
                 .scaleEffect(showFeedback ? 1.2 : 1.0)
                 .rotationEffect(.degrees(showFeedback && score > 0 ? 10 : 0))

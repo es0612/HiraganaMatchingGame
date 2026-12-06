@@ -42,7 +42,7 @@ final class GameplayUITests: XCTestCase {
                 XCTAssertTrue(app.staticTexts.element.waitForExistence(timeout: 5))
                 
                 // Try to go back
-                let backButton = app.buttons["戻る"]
+                let backButton = app.buttons["もどる"]
                 if backButton.exists {
                     backButton.tap()
                     
