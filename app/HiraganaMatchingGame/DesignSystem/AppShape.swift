@@ -13,6 +13,11 @@ enum AppRadius {
 extension View {
     /// 影は 1 種類だけ。下方向の、ぼかしの少ない影（フラットな絵柄に合わせる。#74）
     func appCardShadow() -> some View {
-        shadow(color: AppPalette.ink.color.opacity(0.18), radius: 2, x: 0, y: 4)
+        appCardShadow(isVisible: true)
+    }
+    
+    /// 状態で影を付けたり消したりするとき（まだ開いていないカードは影なし。#74 PR6）
+    func appCardShadow(isVisible: Bool) -> some View {
+        shadow(color: AppPalette.ink.color.opacity(isVisible ? 0.18 : 0), radius: 2, x: 0, y: 4)
     }
 }

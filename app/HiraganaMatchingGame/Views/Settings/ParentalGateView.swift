@@ -27,12 +27,16 @@ struct ParentalGateView: View {
                 }
             }
         }
+        // 画面の背景と文字の色（#74 PR6）。中身の大きさのまま塗ると上下が白く残るので、画面いっぱいに広げてから塗る
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .foregroundStyle(AppPalette.ink.color)
+        .background(AppPalette.skyLight.color.ignoresSafeArea())
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button(action: onCancel) {
                     Image(systemName: "chevron.left")
                         .font(.title2)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(AppPalette.ink.color)
                 }
                 .accessibilityLabel(AccessibilityText.back)
             }
@@ -56,13 +60,17 @@ struct ParentalGateView: View {
             Text(viewModel.input.isEmpty ? " " : viewModel.input)
                 .font(.largeTitle.monospacedDigit())
                 .frame(minWidth: 120, minHeight: 56)
-                .background(RoundedRectangle(cornerRadius: 12).stroke(Color.secondary, lineWidth: 1))
+                .background {
+                    RoundedRectangle(cornerRadius: AppRadius.small)
+                        .fill(AppPalette.white.color)
+                        .stroke(AppPalette.ink.color.opacity(0.3), lineWidth: 1)
+                }
                 .accessibilityLabel(AccessibilityText.parentalGateAnswerLabel)
                 .accessibilityValue(viewModel.input)
 
             Text(message(lockSeconds: lockSeconds))
                 .font(.callout)
-                .foregroundStyle(.red)
+                .foregroundStyle(AppPalette.error.color)
                 .multilineTextAlignment(.center)
 
             keypad
@@ -113,7 +121,12 @@ struct ParentalGateView: View {
             Text(title)
                 .font(.title2.bold())
                 .frame(width: 72, height: 56)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Color.blue.opacity(0.12)))
+                // 影は形だけに付ける（中の文字に影を乗せない。#74 PR6）
+                .background {
+                    RoundedRectangle(cornerRadius: AppRadius.medium)
+                        .fill(AppPalette.white.color)
+                        .appCardShadow()
+                }
         }
         .buttonStyle(.plain)
     }

@@ -21,6 +21,7 @@
 | `skyDeep` | #1A6FC0 | 白い文字を載せるボタン | `white`（5.15:1） |
 | `sunny` | #FFD54A | 「あ」カード・星・強調 | `ink`（9.69:1） |
 | `ink` | #1E2A5A | 文字 | — |
+| `inkSoft` | #5B6488 | 補助の文字（説明・まだ開いていない項目）。`ink` を不透明度で薄めずにこれを使う | `white` の上 5.80:1、`skyLight` の上 5.17:1 |
 | `cheek` | #FF8FA3 | ほめる演出・正解のきらめき | `ink`（6.33:1） |
 | `white` | #FFFFFF | カード・吹き出し | `ink`（13.69:1） |
 | `success` | #1E7F45 | 正解 | `white`（5.03:1） |
@@ -40,10 +41,10 @@
 ## 4. 使い方
 
 - 新しく書く画面・書き直す画面は、`app/HiraganaMatchingGame/DesignSystem/` の共通定義を使い、`Color(red:` や `Color.pink` を直接書かない。
-- 物差し: 画面のコードに直接書いた色の行数（2026-12-05 時点で 122 行）を、PR6 の後に 0 にする。
+- 物差し: 画面のコードに直接書いた色の行数（2026-12-05 時点で 122 行）を、PR6 の後に 0 にする。→ PR6（2026-12-06）で 0 行。`scripts/check-direct-colors.py` が CI の `lint` ジョブで数え、1 行でもあれば落ちる。
 - 明るい表示への固定は `appLightAppearance()`。`ContentView` の外側の `ZStack` と `TutorialView` に付けている。シートを足したら、シートの中身にも付ける。
 - OS が出す起動画面とアラートは、pbxproj の `INFOPLIST_KEY_UIUserInterfaceStyle = Light` で明るくしている（`AppAppearanceTests` が検証）。
-- `colorScheme == .dark` の分岐は通らなくなった。画面を書き直すときに、その画面の分岐を消す。
+- `colorScheme == .dark` の分岐は通らなくなった。PR6 ですべての画面から消した。
 
 ## 5. もっちー（キャラ）
 

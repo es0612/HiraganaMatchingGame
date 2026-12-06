@@ -128,13 +128,17 @@ struct ConfettiView: View {
     }
     
     private func createConfetti(in size: CGSize) {
-        let colors: [Color] = [.red, .blue, .green, .yellow, .pink, .purple, .orange]
+        // 紙吹雪も B ポップの色だけにする（#74 PR6）
+        let colors: [Color] = [
+            AppPalette.sky.color, AppPalette.sunny.color, AppPalette.cheek.color,
+            AppPalette.skyDeep.color, AppPalette.success.color
+        ]
         
         particles = (0 ..< 50).map { _ in
             ConfettiParticle(
                 x: CGFloat.random(in: 0 ... size.width),
                 y: -10,
-                color: colors.randomElement() ?? .blue,
+                color: colors.randomElement() ?? AppPalette.sky.color,
                 scale: CGFloat.random(in: 0.5 ... 1.5),
                 rotation: Double.random(in: 0 ... 360)
             )
