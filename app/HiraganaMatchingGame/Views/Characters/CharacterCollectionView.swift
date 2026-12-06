@@ -4,7 +4,6 @@ struct CharacterCollectionView: View {
     @State private var starUnlockService: StarUnlockService
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     @Environment(\.verticalSizeClass) var verticalSizeClass
-    @Environment(\.colorScheme) var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     let onBackPressed: () -> Void
@@ -18,15 +17,9 @@ struct CharacterCollectionView: View {
     var body: some View {
         GeometryReader { _ in
             ZStack {
-                LinearGradient(
-                    colors: [
-                        colorScheme == .dark ? Color.green.opacity(0.05) : Color.green.opacity(0.1),
-                        colorScheme == .dark ? Color.cyan.opacity(0.05) : Color.cyan.opacity(0.1)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .ignoresSafeArea()
+                // 背景は平らな skyLight（グラデーションと colorScheme の分岐はやめた。#74 PR6）
+                AppPalette.skyLight.color
+                    .ignoresSafeArea()
                 
                 VStack(spacing: 20) {
                     headerView
@@ -49,7 +42,7 @@ struct CharacterCollectionView: View {
             Button(action: onBackPressed) {
                 Image(systemName: "arrow.left.circle.fill")
                     .font(.title2)
-                    .foregroundColor(colorScheme == .dark ? .white : .primary)
+                    .foregroundStyle(AppPalette.ink.color)
             }
             .accessibilityLabel(AccessibilityText.back)
             
@@ -59,11 +52,11 @@ struct CharacterCollectionView: View {
                 Text("ひらがなコレクション")
                     .font(.title2)
                     .fontWeight(.bold)
-                    .foregroundColor(colorScheme == .dark ? .white : .primary)
+                    .foregroundStyle(AppPalette.ink.color)
                 
                 Text("集めた文字たち")
                     .font(.caption)
-                    .foregroundColor(colorScheme == .dark ? .gray : .secondary)
+                    .foregroundStyle(AppPalette.inkSoft.color)
             }
             
             Spacer()
@@ -82,12 +75,12 @@ struct CharacterCollectionView: View {
                 VStack(alignment: .leading) {
                     Text("解放済み文字")
                         .font(.caption)
-                        .foregroundColor(colorScheme == .dark ? .gray : .secondary)
+                        .foregroundStyle(AppPalette.inkSoft.color)
                     
                     Text("\(progress.unlockedCount)/\(progress.totalCount)")
                         .font(.title2)
                         .fontWeight(.bold)
-                        .foregroundColor(colorScheme == .dark ? .white : .primary)
+                        .foregroundStyle(AppPalette.ink.color)
                 }
                 
                 Spacer()
@@ -95,24 +88,21 @@ struct CharacterCollectionView: View {
                 VStack(alignment: .trailing) {
                     Text("進捗")
                         .font(.caption)
-                        .foregroundColor(colorScheme == .dark ? .gray : .secondary)
+                        .foregroundStyle(AppPalette.inkSoft.color)
                     
                     Text("\(Int(progress.progressPercentage * 100))%")
                         .font(.title2)
                         .fontWeight(.bold)
-                        .foregroundColor(.green)
+                        .foregroundStyle(AppPalette.ink.color)
                 }
             }
             
-            ProgressView(value: progress.progressPercentage)
-                .progressViewStyle(LinearProgressViewStyle(tint: .green))
-                .frame(height: 8)
-                .scaleEffect(x: 1, y: 2, anchor: .center)
+            CollectionProgressBar(progress: progress.progressPercentage)
             
             HStack {
                 Text("現在: \(progress.currentGroup)")
                     .font(.caption)
-                    .foregroundColor(colorScheme == .dark ? .gray : .secondary)
+                    .foregroundStyle(AppPalette.inkSoft.color)
                 
                 Spacer()
                 
@@ -120,19 +110,18 @@ struct CharacterCollectionView: View {
                    let nextUnlock = starUnlockService.getNextUnlockInfo() {
                     Text("次: \(nextGroup) (\(nextUnlock.requiredStars)スター)")
                         .font(.caption)
-                        .foregroundColor(.orange)
+                        .fontWeight(.bold)
+                        .foregroundStyle(AppPalette.ink.color)
                 }
             }
         }
         .padding()
-        .background(
-            RoundedRectangle(cornerRadius: 15)
-                .fill(colorScheme == .dark ? Color(.systemGray6).opacity(0.3) : Color.white.opacity(0.8))
-                .shadow(
-                    color: colorScheme == .dark ? .white.opacity(0.1) : .black.opacity(0.1),
-                    radius: 5
-                )
-        )
+        // 影は形だけに付ける（中の文字に影を乗せない）
+        .background {
+            RoundedRectangle(cornerRadius: AppRadius.large)
+                .fill(AppPalette.white.color)
+                .appCardShadow()
+        }
     }
     
     private var characterGridView: some View {
@@ -146,42 +135,28 @@ struct CharacterCollectionView: View {
                 }
             }
             .padding(.horizontal)
+            // カードの影が上下で切れないよう、少しすき間を取る
+            .padding(.vertical, 4)
         }
     }
     
     private func characterCard(_ character: String) -> some View {
         let isUnlocked = starUnlockService.isCharacterUnlocked(character)
-        let group = getCharacterGroup(character)
         
         return VStack(spacing: 8) {
             ZStack {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(isUnlocked ?
-                        (colorScheme == .dark ? Color(.systemGray6) : Color.white) :
-                        (colorScheme == .dark ? Color(.systemGray5).opacity(0.3) : Color.gray.opacity(0.3))
-                    )
-                    .frame(width: characterCardSize, height: characterCardSize)
-                    .shadow(
-                        color: colorScheme == .dark ?
-                            .white.opacity(isUnlocked ? 0.1 : 0.05) :
-                            .black.opacity(isUnlocked ? 0.1 : 0.05),
-                        radius: 3
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(getGroupColor(group), lineWidth: isUnlocked ? 2 : 0)
-                    )
+                characterCardBackground(isUnlocked: isUnlocked)
                 
                 if isUnlocked {
                     Text(character)
                         .font(.system(size: characterCardSize * 0.5, weight: .bold))
-                        .foregroundColor(colorScheme == .dark ? .white : .black)
+                        .foregroundStyle(AppPalette.ink.color)
                         .scaleEffect(1.0)
                         .animation(.spring(response: 0.6, dampingFraction: 0.8), value: isUnlocked)
                 } else {
                     Image(systemName: "lock.fill")
                         .font(.system(size: characterCardSize * 0.3))
-                        .foregroundColor(colorScheme == .dark ? .gray : .secondary)
+                        .foregroundStyle(AppPalette.inkSoft.color)
                         .rotationEffect(.degrees(-10))
                         .animation(reduceMotion ? nil : .easeInOut(duration: 2.0).repeatForever(autoreverses: true), value: isUnlocked)
                 }
@@ -192,7 +167,7 @@ struct CharacterCollectionView: View {
                             Spacer()
                             Image(systemName: "checkmark.circle.fill")
                                 .font(.caption2)
-                                .foregroundColor(.green)
+                                .foregroundStyle(AppPalette.success.color)
                                 .scaleEffect(1.2)
                                 .animation(.spring(response: 0.4, dampingFraction: 0.6).delay(0.1), value: isUnlocked)
                         }
@@ -204,12 +179,22 @@ struct CharacterCollectionView: View {
             
             Text(getCharacterReading(character))
                 .font(.caption2)
-                .foregroundColor(isUnlocked ?
-                    (colorScheme == .dark ? .white : .primary) :
-                    (colorScheme == .dark ? .gray : .secondary)
-                )
+                .foregroundStyle(isUnlocked ? AppPalette.ink.color : AppPalette.inkSoft.color)
                 .lineLimit(1)
         }
+    }
+    
+    /// 開いた文字は白いカードに sky のふち（行ごとの色はやめて 1 色にした。PO 判断 2026-12-06、#74 PR6）。
+    /// まだの文字は薄い白で影なし。中の文字は薄くせず、鍵の絵と塗りでロックを示す
+    private func characterCardBackground(isUnlocked: Bool) -> some View {
+        RoundedRectangle(cornerRadius: AppRadius.small)
+            .fill(isUnlocked ? AppPalette.white.color : AppPalette.white.color.opacity(0.6))
+            .stroke(
+                isUnlocked ? AppPalette.sky.color : AppPalette.ink.color.opacity(0.1),
+                lineWidth: isUnlocked ? 2 : 1
+            )
+            .frame(width: characterCardSize, height: characterCardSize)
+            .appCardShadow(isVisible: isUnlocked)
     }
     
     private var footerView: some View {
@@ -219,32 +204,34 @@ struct CharacterCollectionView: View {
                     Text("次の解放まで")
                         .font(.headline)
                         .fontWeight(.bold)
-                        .foregroundColor(colorScheme == .dark ? .white : .primary)
+                        .foregroundStyle(AppPalette.ink.color)
                     
                     Text("\(nextUnlock.requiredStars)スター必要")
                         .font(.subheadline)
-                        .foregroundColor(.orange)
+                        .fontWeight(.bold)
+                        .foregroundStyle(AppPalette.ink.color)
                     
                     HStack(spacing: 4) {
                         ForEach(nextUnlock.charactersToUnlock.prefix(5), id: \.self) { character in
                             Text(character)
                                 .font(.caption)
                                 .fontWeight(.bold)
+                                .foregroundStyle(AppPalette.ink.color)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 4)
                                 .background(
-                                    RoundedRectangle(cornerRadius: 8)
-                                        .fill(Color.orange.opacity(0.2))
+                                    RoundedRectangle(cornerRadius: AppRadius.small)
+                                        .fill(AppPalette.sunny.color)
                                 )
                         }
                     }
                 }
                 .padding()
-                .background(
-                    RoundedRectangle(cornerRadius: 15)
-                        .fill(Color.orange.opacity(0.1))
-                        .stroke(Color.orange.opacity(0.3), lineWidth: 1)
-                )
+                .background {
+                    RoundedRectangle(cornerRadius: AppRadius.large)
+                        .fill(AppPalette.white.color)
+                        .appCardShadow()
+                }
             }
             
             // 実績表示
@@ -260,7 +247,7 @@ struct CharacterCollectionView: View {
                 Text("獲得した実績")
                     .font(.headline)
                     .fontWeight(.bold)
-                    .foregroundColor(colorScheme == .dark ? .white : .primary)
+                    .foregroundStyle(AppPalette.ink.color)
                 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 12) {
@@ -273,28 +260,29 @@ struct CharacterCollectionView: View {
             } else {
                 Text("レベルをクリアして実績を獲得しよう！")
                     .font(.caption)
-                    .foregroundColor(colorScheme == .dark ? .gray : .secondary)
+                    .foregroundStyle(AppPalette.inkSoft.color)
                     .multilineTextAlignment(.center)
             }
         }
     }
     
+    /// 獲得した実績は sunny の円に ink のアイコン（実績画面と同じ。#74 PR6）
     private func achievementBadge(_ achievement: Achievement) -> some View {
         VStack(spacing: 4) {
             Image(systemName: achievement.iconName)
                 .font(.title2)
-                .foregroundColor(.yellow)
+                .foregroundStyle(AppPalette.ink.color)
                 .frame(width: 40, height: 40)
                 .background(
                     Circle()
-                        .fill(Color.yellow.opacity(0.2))
+                        .fill(AppPalette.sunny.color)
                 )
             
             Text(achievement.rawValue)
                 .font(.caption2)
                 .fontWeight(.bold)
                 .multilineTextAlignment(.center)
-                .foregroundColor(colorScheme == .dark ? .white : .primary)
+                .foregroundStyle(AppPalette.ink.color)
                 .frame(width: 60)
         }
     }
@@ -303,26 +291,6 @@ struct CharacterCollectionView: View {
     
     private func getAllHiraganaCharacters() -> [String] {
         HiraganaCatalog.allCharacters
-    }
-    
-    private func getCharacterGroup(_ character: String) -> String {
-        HiraganaCatalog.row(containing: character)?.name ?? "その他"
-    }
-    
-    private func getGroupColor(_ group: String) -> Color {
-        switch group {
-        case "あ行": return .red
-        case "か行": return .orange
-        case "さ行": return .yellow
-        case "た行": return .green
-        case "な行": return .cyan
-        case "は行": return .blue
-        case "ま行": return .purple
-        case "や行": return .pink
-        case "ら行": return .brown
-        case "わ行": return .gray
-        default: return .black
-        }
     }
     
     private func getCharacterReading(_ character: String) -> String {
@@ -355,5 +323,24 @@ struct CharacterCollectionView: View {
 #Preview {
     CharacterCollectionView(levelProgressionService: LevelProgressionService()) {
         print("Back pressed")
+    }
+}
+
+/// コレクションの進み具合のバー。下地は ink の 10%、塗りは sky（ゲーム画面の ProgressBarView と同じ色。幅は画面いっぱい）
+private struct CollectionProgressBar: View {
+    let progress: Double
+    
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(AppPalette.ink.color.opacity(0.1))
+                Capsule()
+                    .fill(AppPalette.sky.color)
+                    .frame(width: geometry.size.width * min(max(progress, 0), 1))
+            }
+        }
+        .frame(height: 10)
+        .accessibilityHidden(true)
     }
 }
