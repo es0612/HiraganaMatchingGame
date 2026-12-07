@@ -36,7 +36,7 @@
 
 ## 進め方
 - main は Ruleset で保護されている（#32）：**PR 必須・直接 push 不可**、必須チェックは `lint`・`test`。作業は必ずブランチ → PR で行う。
-- CI の `test` ジョブ（`.github/workflows/test.yml`）はユニットテストのみ。UI テストは main でも赤いため #43 が解決するまで対象外。
+- CI の `test` ジョブ（`.github/workflows/test.yml`）はユニットテストのみ。UI テストは main でも赤いため #43 が解決するまで対象外。PR のときに加えて main への push でも走る（2026-12-07。続けて 2 本マージすると、PR の CI では組み合わせを見ていなかった）。マージの後は `gh run list --branch main --workflow test.yml --limit 1` で緑かを見る。
 - PR 本文で、close しない issue の番号の前に `Closes` / `Fixes` / `Resolves` を書かない（否定文でも自動 close される）。`Refs #N` のみにする。
 - リファクタや issue 解消の PR では、CLAUDE.md の中でその issue 番号や「重複」「未対応」の状態を書いている行を同じ PR で更新する。#21 PR2 では「行・レベル定義は 5 ファイルに重複」の記述が古いまま残り、後から別 PR (#63) で直した。マージ前に `grep -n "#<issue番号>" CLAUDE.md` で確認する。
 - セッション冒頭は `/daily-issue-triage`。仕様判断（実装が正 or テストが正）は AskUserQuestion でまとめて聞く。

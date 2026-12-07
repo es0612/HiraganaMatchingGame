@@ -2,6 +2,10 @@ name: Unit Tests
 
 on:
   pull_request:
+  # 続けてマージしたあとの main（PR の CI では組み合わせを見ていない）も確かめる。
+  # concurrency で、続けて push したときは古い run を止め、最新の main だけ走らせる
+  push:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
