@@ -79,6 +79,17 @@ final class LevelStatisticsService {
         levelStatistics.keys.count
     }
     
+    /// 星 1 以上を取ったレベルの数。実績「ひらがなマスター」と実績画面の「クリア済み」はこれで数える（#150）。
+    /// レベル選択の「クリア済み」（`LevelProgressionService` の星 1 以上）と同じ定義
+    func getClearedLevelsCount() -> Int {
+        Self.clearedLevelsCount(in: levelStatistics)
+    }
+    
+    /// 星 1 以上を取ったレベルの数。星 0 で遊んだだけのレベルは数えない（PO 判断 2026-12-05、#150）
+    static func clearedLevelsCount(in statistics: [Int: LevelStatistics]) -> Int {
+        statistics.values.filter { $0.bestStars >= 1 }.count
+    }
+    
     /// Gets the best time across all levels
     /// - Returns: Best time in seconds, or nil if no levels have been completed
     func getBestTimeAcrossAllLevels() -> Double? {

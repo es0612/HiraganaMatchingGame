@@ -44,16 +44,18 @@ class StarUnlockService {
         achievementService.unlockedCharacterCountProvider = { [weak self] in
             self?.characterUnlockService.getUnlockedCharacters().count ?? 0
         }
+        // 「ひらがなマスター」は星 1 以上のレベルで数える。遊んだだけのレベルは数えない（#150）
         achievementService.completedLevelsCountProvider = { [weak self] in
-            self?.levelStatisticsService.getCompletedLevelsCount() ?? 0
+            self?.levelStatisticsService.getClearedLevelsCount() ?? 0
         }
         achievementService.currentStreakProvider = { [weak self] in
             self?.statisticsService.getCurrentStreak() ?? 0
         }
         
         // Set up statistics service dependencies
+        // 実績画面の「クリア済み」と平均スターの分母も、レベル選択と同じ星 1 以上で数える（#150）
         statisticsService.completedLevelsCountProvider = { [weak self] in
-            self?.levelStatisticsService.getCompletedLevelsCount() ?? 0
+            self?.levelStatisticsService.getClearedLevelsCount() ?? 0
         }
     }
     
