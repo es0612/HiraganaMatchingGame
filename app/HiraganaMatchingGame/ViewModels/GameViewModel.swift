@@ -25,6 +25,10 @@ class GameViewModel {
     var revealedAnswer: String?
     /// 間違えたときに選んだ絵（imageName）
     var selectedAnswer: String?
+    /// 出しているヒントの文。nil なら出していない。問題が変わる・答える・終わるときに消す（#159）
+    private(set) var hintText: String?
+    /// 何回目に出したヒントか。前に押したヒントの「自動で閉じる」が、後で出し直したヒントを閉じないようにする（#159）
+    private(set) var hintGeneration = 0
     
     private let gameLogicService: GameLogicService
     let audioService: AudioService
@@ -119,6 +123,8 @@ class GameViewModel {
         isProcessingAnswer = true
         revealedAnswer = nil
         selectedAnswer = nil
+        // 答えたら、その問題のヒントは閉じる（ほめる・正解を見せる場面に残さない。#159）
+        hideHint()
         
         let currentGameQuestion = currentQuestions[currentQuestionIndex]
         let isCorrect = gameLogicService.isCorrectAnswer(hiragana: currentGameQuestion.hiragana, imageName: imageName)
@@ -201,6 +207,7 @@ class GameViewModel {
         cancelFeedbackTask()
         revealedAnswer = nil
         selectedAnswer = nil
+        hideHint()
     }
     
     func playHiraganaSound() {
@@ -225,9 +232,27 @@ class GameViewModel {
         gameLogicService.generateHint(for: currentHiragana)
     }
     
+    /// ヒントを出す。出題中（答えの表示中でも、終わったあとでもない）だけ受け付ける（#159）
+    /// - Returns: 出したヒントの番号。受け付けなかったときは nil
+    @discardableResult
+    func requestHint() -> Int? {
+        guard !isGameCompleted, !showFeedback, !currentHiragana.isEmpty else { return nil }
+        hintGeneration += 1
+        hintText = getHint()
+        return hintGeneration
+    }
+    
+    /// ヒントを閉じる。番号を渡したときは、そのあとにヒントを出し直していないときだけ閉じる（自動で閉じる予約用。#159）
+    func hideHint(generation: Int? = nil) {
+        if let generation, generation != hintGeneration { return }
+        hintText = nil
+    }
+    
     private func loadCurrentQuestion() {
         guard currentQuestionIndex < currentQuestions.count else { return }
         
+        // 前の問題のヒントを次の問題に残さない（#159）
+        hideHint()
         let question = currentQuestions[currentQuestionIndex]
         currentHiragana = question.hiragana
         answerChoices = question.choices
@@ -235,6 +260,8 @@ class GameViewModel {
     
     private func completeGame() {
         isGameCompleted = true
+        // 時間切れで終わったときも、ヒントを終了画面に残さない（#159）
+        hideHint()
         gameTimer?.invalidate()
         gameTimer = nil
         

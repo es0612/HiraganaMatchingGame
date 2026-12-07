@@ -10,8 +10,6 @@ struct GameView: View {
     @State var userSettings: UserSettings?
     
     @State private var gameViewModel: GameViewModel
-    @State private var showHint = false
-    @State private var hintText = ""
     @State private var showLevelUnlockNotification = false
     @State private var unlockedLevel = 0
     @State private var nextLevelWasUnlockedBeforeGame = false
@@ -209,7 +207,11 @@ struct GameView: View {
     /// 出題の文とまちがいのはげましは、もっちーの吹き出しで出す（#74 PR5）
     @ViewBuilder
     private func mocchiBubble(isCompact: Bool) -> some View {
-        if let line = GameMocchiLine.make(phase: phase, currentHiragana: gameViewModel.currentHiragana, isHintShown: showHint) {
+        if let line = GameMocchiLine.make(
+            phase: phase,
+            currentHiragana: gameViewModel.currentHiragana,
+            isHintShown: gameViewModel.hintText != nil
+        ) {
             MocchiBubbleRow(line: line, isCompact: isCompact)
         }
     }
@@ -225,12 +227,13 @@ struct GameView: View {
     
     @ViewBuilder
     private var hint: some View {
-        if showHint {
+        // ヒントの状態は GameViewModel が持ち、問題が変わったら消す（#159）
+        if let hintText = gameViewModel.hintText {
             HintView(
                 hintText: hintText
             ) {
                 withAnimation(.easeInOut(duration: 0.3)) {
-                    showHint = false
+                    gameViewModel.hideHint()
                 }
             }
         }
@@ -282,15 +285,17 @@ struct GameView: View {
             return
         }
         
-        hintText = gameViewModel.getHint()
+        // 出題中でなければ（ほめている・正解を見せている・終わった）受け付けない（#159）
+        var generation: Int?
         withAnimation(.easeInOut(duration: 0.3)) {
-            showHint = true
+            generation = gameViewModel.requestHint()
         }
+        guard let generation else { return }
         
-        // 一定時間後に自動的にヒントを非表示にする
+        // 一定時間後に自動的にヒントを非表示にする。そのあとに出し直したヒントは閉じない（#159）
         DispatchQueue.main.asyncAfter(deadline: .now() + AppConstants.Timing.hintAutoHide) {
             withAnimation(.easeInOut(duration: 0.3)) {
-                showHint = false
+                gameViewModel.hideHint(generation: generation)
             }
         }
     }
