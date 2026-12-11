@@ -396,7 +396,9 @@ struct DataMigrationServiceTests {
 
     // MARK: - Performance Tests
 
-    @Test("大量データマイグレーション性能テスト") @MainActor
+    // 固まったときに気づくための上限。本物の時計の「30 秒未満」では判定しない（#124）。
+    // テスト全体が数十秒止まることがあり、Mac が重いときに 45.4 秒で落ちた（2026-12-11）
+    @Test("大量データマイグレーション性能テスト", .timeLimit(.minutes(5))) @MainActor
     func largeDateMigrationPerformance() async throws {
         let isolated = try IsolatedDefaults()
         defer { isolated.tearDown() }
@@ -415,14 +417,10 @@ struct DataMigrationServiceTests {
         let context = container.mainContext
         let service = DataMigrationService(userDefaults: isolated.defaults)
 
-        // 性能測定
-        let startTime = Date()
+        // ハング検知が目的（性能計測ではない）。固まったときは、上の timeLimit で落ちる。
+        // GitHub Actions の共有ランナーでは同じ処理が 3.5〜7 秒とばらつき、5 秒の判定では無関係な PR が落ちた
+        // （2026-09-27、PR #46 で 6.93 秒）
         try await service.performMigration(modelContext: context)
-        let migrationTime = Date().timeIntervalSince(startTime)
-
-        // ハング検知が目的（性能計測ではない）。GitHub Actions の共有ランナーでは同じ処理が 3.5〜7 秒とばらつくため、
-        // 5 秒では無関係な PR が落ちた（2026-09-27、PR #46 で 6.93 秒）。固まったときだけ落ちる値にしている
-        #expect(migrationTime < 30.0)
 
         // データ整合性確認
         let progress = try fetchUnifiedProgress(from: context)

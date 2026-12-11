@@ -6,15 +6,16 @@ enum FeedbackTiming {
     static let maxRevealDuration: TimeInterval = 5.0
 
     /// operation が終わるか、limit 秒経つまで待つ。
-    /// 読み上げの完了待ちは途中で打ち切れない作りなので、別の Task で走らせて終わりだけを見る
-    static func wait(atMost limit: TimeInterval, for operation: @escaping () async -> Void) async {
+    /// 読み上げの完了待ちは途中で打ち切れない作りなので、別の Task で走らせて終わりだけを見る。
+    /// `clock` はテストで偽の時計に差し替えるためのもので、アプリでは既定の本物の時計を使う（#124）
+    static func wait(atMost limit: TimeInterval, clock: WaitClock = .system, for operation: @escaping () async -> Void) async {
         let finished = FinishedFlag()
         Task {
             await operation()
             await finished.markFinished()
         }
-        let deadline = Date().addingTimeInterval(limit)
-        while Date() < deadline {
+        let deadline = clock.now().addingTimeInterval(limit)
+        while clock.now() < deadline {
             // キャンセルされると Task.sleep がすぐ throw し、sleep なしで空回りするので抜ける（画面を離れたとき）
             if Task.isCancelled {
                 return
@@ -22,7 +23,7 @@ enum FeedbackTiming {
             if await finished.isFinished {
                 return
             }
-            try? await Task.sleep(nanoseconds: 50_000_000)
+            await clock.sleep(50_000_000)
         }
     }
 
@@ -30,6 +31,18 @@ enum FeedbackTiming {
     static func remainingWait(elapsed: TimeInterval, minimum: TimeInterval) -> TimeInterval {
         max(0, minimum - elapsed)
     }
+}
+
+/// 待つ処理が使う時計（今の時刻と、ナノ秒の sleep）。
+/// テストでは偽の時計を渡し、本物の時間の長さで判定しない（#124）
+struct WaitClock {
+    let now: () -> Date
+    let sleep: (UInt64) async -> Void
+
+    static let system = WaitClock(
+        now: { Date() },
+        sleep: { try? await Task.sleep(nanoseconds: $0) }
+    )
 }
 
 private actor FinishedFlag {
