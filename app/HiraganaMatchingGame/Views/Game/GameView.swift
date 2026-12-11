@@ -136,7 +136,8 @@ struct GameView: View {
             }
         }
         .onAppear {
-            // ゲームを始める前に開いていたレベルを記録する。終わった後と比べて、新しく開いたレベルを知らせる（#164）
+            // ゲームを始める前に開いていたレベルを記録する。終わった後と比べて、新しく開いたレベルを知らせる（#164）。
+            // 下の startNewGame と同じ場所で取る（画面が出直したときはゲームも始め直すので、記録もそのときのものにする）
             unlockedLevelsBeforeGame = LevelUnlockNotice.unlockedLevels(in: levelProgressionService)
             
             gameViewModel.startNewGame(level: selectedLevel)
@@ -335,7 +336,9 @@ struct GameView: View {
         )
     }
     
-    /// 終了画面の中身。新しく開いたレベルがあれば、「つぎの レベル」をそこへ向ける（#164）
+    /// 終了画面の中身。新しく開いたレベルがあれば、「つぎの レベル」をそこへ向ける（#164）。
+    /// `GameViewModel` はゲームを終えるのと同じ処理の中で星を記録するので、終了画面を描く時点で記録は出そろっている
+    /// （`LevelUnlockNoticeTests` の「ゲームが終わったと分かる時点で…」が確かめる）
     private var endModel: GameEndModel {
         GameEndModel.make(
             level: selectedLevel,

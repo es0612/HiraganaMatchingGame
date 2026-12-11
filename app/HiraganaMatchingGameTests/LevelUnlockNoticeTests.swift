@@ -64,6 +64,22 @@ struct LevelUnlockNoticeTests {
         #expect(LevelUnlockNotice.level(before: nil, after: [1, 2, 3]) == nil)
     }
 
+    @Test("ゲームが終わったと分かる時点で、星の記録と開いたレベルは保存済み（終了画面と知らせはこの順序に頼る）")
+    func recordIsSavedByTheTimeGameIsCompleted() {
+        let service = LevelProgressionService(forTesting: true)
+        let viewModel = GameViewModel(levelProgressionService: service, isTestMode: true)
+        let before = unlocked(service)
+        viewModel.startNewGame(level: 1)
+
+        for _ in 0 ..< viewModel.totalQuestions {
+            viewModel.selectAnswer(viewModel.getCorrectAnswer().imageName)
+        }
+
+        #expect(viewModel.isGameCompleted)
+        #expect(service.getStarsForLevel(1) == 3)
+        #expect(LevelUnlockNotice.level(before: before, after: unlocked(service)) == 2)
+    }
+
     @Test("知らせた次の回（2 周目）は、同じレベルをもう一度知らせない")
     func secondRoundDoesNotRepeat() {
         let service = LevelProgressionService(forTesting: true)
