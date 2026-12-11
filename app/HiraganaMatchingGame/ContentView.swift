@@ -81,8 +81,8 @@ struct ContentView: View {
                             // 同じレベルを再開（画面状態は変更せず、ViewをリフレッシュするためにIDを更新）
                             gameViewId = UUID()
                         },
-                        onNextLevel: {
-                            let nextLevel = level + 1
+                        onNextLevel: { nextLevel in
+                            // 進む先は終了画面が決める。やり直しで新しく開いたレベルのこともある（#164）
                             if nextLevel <= levelSelectionViewModel.levelProgressionService.getTotalLevels() {
                                 currentScreen = .game(level: nextLevel)
                                 gameViewId = UUID()

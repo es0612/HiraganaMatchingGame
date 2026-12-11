@@ -50,6 +50,26 @@ struct GameEndModelTests {
         #expect(GameEndModel.make(level: last, score: 5, totalQuestions: 5, earnedStars: 3, service: service).nextLevel == nil)
     }
 
+    @Test("つぎの レベル: やり直しで新しく開いたレベルがあれば、そこへ向ける（#164）")
+    func nextLevelPointsToNewlyUnlockedLevel() {
+        let service = LevelProgressionService(forTesting: true)
+        service.completeLevel(1, earnedStars: 2)
+        service.completeLevel(2, earnedStars: 1)
+        service.completeLevel(1, earnedStars: 3) // レベル 1 をやり直して、レベル 3 が開いた回
+        let model = GameEndModel.make(level: 1, score: 5, totalQuestions: 5, earnedStars: 3, service: service, newlyUnlockedLevel: 3)
+        #expect(model.nextLevel == 3)
+    }
+
+    @Test("つぎの レベル: 新しく開いたレベルがない回は、遊んだレベルの次（2 周目も今までどおり）")
+    func nextLevelFallsBackToFollowingLevel() {
+        let service = LevelProgressionService(forTesting: true)
+        service.completeLevel(1, earnedStars: 2)
+        service.completeLevel(2, earnedStars: 1)
+        service.completeLevel(1, earnedStars: 3)
+        let model = GameEndModel.make(level: 1, score: 5, totalQuestions: 5, earnedStars: 3, service: service, newlyUnlockedLevel: nil)
+        #expect(model.nextLevel == 2)
+    }
+
     @Test("読み上げは、見出し・スター・結果の順")
     func accessibilitySummary() {
         let service = LevelProgressionService(forTesting: true)
