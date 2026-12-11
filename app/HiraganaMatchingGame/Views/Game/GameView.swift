@@ -6,13 +6,15 @@ struct GameView: View {
     let onGameComplete: (Int, Int) -> Void
     let onBackToLevelSelection: () -> Void
     let onRestart: () -> Void
-    let onNextLevel: () -> Void
+    /// 引数は「つぎの レベル」で進む先のレベル（#164）
+    let onNextLevel: (Int) -> Void
     @State var userSettings: UserSettings?
     
     @State private var gameViewModel: GameViewModel
     @State private var showLevelUnlockNotification = false
     @State private var unlockedLevel = 0
-    @State private var nextLevelWasUnlockedBeforeGame = false
+    /// ゲームを始める前に開いていたレベル。nil は、まだ記録していない（#164）
+    @State private var unlockedLevelsBeforeGame: Set<Int>?
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     @Environment(\.verticalSizeClass) var verticalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -23,7 +25,7 @@ struct GameView: View {
          onGameComplete: @escaping (Int, Int) -> Void = { _, _ in },
          onBackToLevelSelection: @escaping () -> Void = {},
          onRestart: @escaping () -> Void = {},
-         onNextLevel: @escaping () -> Void = {}) {
+         onNextLevel: @escaping (Int) -> Void = { _ in }) {
         self.selectedLevel = selectedLevel
         self.levelProgressionService = levelProgressionService
         self.userSettings = userSettings
@@ -58,16 +60,15 @@ struct GameView: View {
                 VStack(spacing: 0) {
                     if phase == .finished {
                         // 時間切れで終わったときも、答えの表示に関係なく終了画面を出す（#141）
+                        let model = endModel
                         GameEndView(
-                            model: GameEndModel.make(
-                                level: selectedLevel,
-                                score: gameViewModel.score,
-                                totalQuestions: gameViewModel.totalQuestions,
-                                earnedStars: gameViewModel.earnedStars,
-                                service: levelProgressionService
-                            ),
+                            model: model,
                             isCompact: isWide(geometry.size),
-                            onNextLevel: onNextLevel,
+                            onNextLevel: {
+                                if let nextLevel = model.nextLevel {
+                                    onNextLevel(nextLevel)
+                                }
+                            },
                             onRestart: onRestart,
                             onBack: onBackToLevelSelection
                         )
@@ -135,9 +136,8 @@ struct GameView: View {
             }
         }
         .onAppear {
-            // ゲーム開始前の次レベル解放状態を記録
-            let nextLevel = selectedLevel + 1
-            nextLevelWasUnlockedBeforeGame = levelProgressionService.isLevelUnlocked(nextLevel)
+            // ゲームを始める前に開いていたレベルを記録する。終わった後と比べて、新しく開いたレベルを知らせる（#164）
+            unlockedLevelsBeforeGame = LevelUnlockNotice.unlockedLevels(in: levelProgressionService)
             
             gameViewModel.startNewGame(level: selectedLevel)
         }
@@ -327,17 +327,32 @@ struct GameView: View {
     
     // MARK: - レベル解放通知
     
+    /// この回で新しく開いて知らせるレベル。遊んだレベルの次とは限らない（#164）
+    private var newlyUnlockedLevel: Int? {
+        LevelUnlockNotice.level(
+            before: unlockedLevelsBeforeGame,
+            after: LevelUnlockNotice.unlockedLevels(in: levelProgressionService)
+        )
+    }
+    
+    /// 終了画面の中身。新しく開いたレベルがあれば、「つぎの レベル」をそこへ向ける（#164）
+    private var endModel: GameEndModel {
+        GameEndModel.make(
+            level: selectedLevel,
+            score: gameViewModel.score,
+            totalQuestions: gameViewModel.totalQuestions,
+            earnedStars: gameViewModel.earnedStars,
+            service: levelProgressionService,
+            newlyUnlockedLevel: gameViewModel.isGameCompleted ? newlyUnlockedLevel : nil
+        )
+    }
+    
     private func checkForLevelUnlock() {
-        let nextLevel = selectedLevel + 1
-        guard nextLevel <= levelProgressionService.getTotalLevels() else { return }
-        
         // ゲーム完了後にチェック
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            let isNowUnlocked = levelProgressionService.isLevelUnlocked(nextLevel)
-            
-            // 新規解放の場合のみ通知を表示
-            if !nextLevelWasUnlockedBeforeGame && isNowUnlocked {
-                unlockedLevel = nextLevel
+            // 新しく開いたレベルがあるときだけ通知を表示
+            if let newLevel = newlyUnlockedLevel {
+                unlockedLevel = newLevel
                 withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) {
                     showLevelUnlockNotification = true
                 }
