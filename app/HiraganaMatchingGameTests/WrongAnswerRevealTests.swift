@@ -83,40 +83,46 @@ struct WrongAnswerRevealTests {
 
     // MARK: - 待ち方
     //
-    // 時間で判定するテストは、判定のしきい値（30 秒）と、壊れたときにかかる時間（60 秒以上）の差を大きく取る。
-    // CI では全テストが並列で走り、Task が動き出すまで 1 秒以上かかることがある
-    // （2026-11-01: 「1.0 秒未満」の判定が CI で 1.47 秒になって落ちた）
+    // 本物の時計では判定しない（#124）。CI や重い Mac では、テスト全体が数十秒止まることがある
+    // （2026-11-22・12-02 の CI、12-07 の手元。関係のないテストも同じ長さだけ止まっていた）。
+    // 「30 秒未満」のような判定は、待つ処理が正しくても落ちる。
+    // 時計と sleep を外から渡し、偽の時計がどこまで進んだかと、sleep を呼んだ回数で判定する
 
     @Test("終わらない処理でも、最長の時間で待つのをやめる")
     func waitStopsAtLimit() async {
-        let start = Date()
-        await FeedbackTiming.wait(atMost: 0.3) {
+        let clock = FakeWaitClock()
+        await FeedbackTiming.wait(atMost: 0.3, clock: clock.waitClock) {
             try? await Task.sleep(nanoseconds: 120_000_000_000)
         }
-        let elapsed = Date().timeIntervalSince(start)
-        #expect(elapsed >= 0.25)
-        #expect(elapsed < 30)
+        // 50 ミリ秒ずつ 6 回待って、0.3 秒でやめる（小数の誤差を避けて、ナノ秒の整数で比べる）
+        #expect(clock.sleepCount == 6)
+        #expect(clock.elapsedNanoseconds == 300_000_000)
     }
 
     @Test("すぐ終わる処理なら、最長の時間まで待たない")
     func waitReturnsWhenDone() async {
-        let start = Date()
-        await FeedbackTiming.wait(atMost: 60) {}
-        #expect(Date().timeIntervalSince(start) < 30)
+        let clock = FakeWaitClock()
+        await FeedbackTiming.wait(atMost: 60, clock: clock.waitClock) {}
+        // 最長まで待つと 1200 回。終わったことに気づいて、その手前でやめる
+        #expect(clock.sleepCount < 1200)
+        #expect(clock.elapsed < 60)
     }
 
-    @Test("待っている途中でキャンセルされたら、最長の時間を待たずにすぐやめる（画面を離れたとき）")
+    // 偽の sleep はキャンセルされるまで戻らないので、壊れて固まったときのために上限を付ける
+    @Test("待っている途中でキャンセルされたら、最長の時間を待たずにすぐやめる（画面を離れたとき）", .timeLimit(.minutes(5)))
     func waitStopsWhenCancelled() async {
-        let start = Date()
+        let clock = FakeWaitClock(sleepsUntilCancelled: true)
         let task = Task {
-            await FeedbackTiming.wait(atMost: 60) {
+            await FeedbackTiming.wait(atMost: 60, clock: clock.waitClock) {
                 try? await Task.sleep(nanoseconds: 120_000_000_000)
             }
         }
-        try? await Task.sleep(nanoseconds: 200_000_000)
+        await clock.waitForFirstSleep()
         task.cancel()
         await task.value
-        #expect(Date().timeIntervalSince(start) < 30)
+        // キャンセルの後は、もう待たない（空回りすると 1200 回まで増える）
+        #expect(clock.sleepCount == 1)
+        #expect(clock.elapsed < 60)
     }
 
     @Test("ゲームが終わったあと（時間切れなど）に次へ進む処理が走っても、何もしない")
@@ -138,5 +144,57 @@ struct WrongAnswerRevealTests {
     func remainingWaitKeepsMinimum() {
         #expect(FeedbackTiming.remainingWait(elapsed: 0.5, minimum: 1.5) == 1.0)
         #expect(FeedbackTiming.remainingWait(elapsed: 3.0, minimum: 1.5) == 0)
+    }
+}
+
+/// 待ち方のテスト用の偽の時計（#124）。sleep を呼ぶたびに、その長さだけ時刻を進める
+private final class FakeWaitClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var nanoseconds: UInt64 = 0
+    private var sleeps = 0
+    private let sleepsUntilCancelled: Bool
+
+    /// `sleepsUntilCancelled` が true のときは、キャンセルされるまで sleep から戻らない
+    init(sleepsUntilCancelled: Bool = false) {
+        self.sleepsUntilCancelled = sleepsUntilCancelled
+    }
+
+    var elapsedNanoseconds: UInt64 {
+        lock.withLock { nanoseconds }
+    }
+
+    var elapsed: TimeInterval {
+        Double(elapsedNanoseconds) / 1_000_000_000
+    }
+
+    var sleepCount: Int {
+        lock.withLock { sleeps }
+    }
+
+    var waitClock: WaitClock {
+        WaitClock(
+            now: { Date(timeIntervalSinceReferenceDate: self.elapsed) },
+            sleep: { await self.sleep($0) }
+        )
+    }
+
+    /// 待つ処理が最初の sleep に入るまで待つ。回数で打ち切り、本物の時間では判定しない
+    func waitForFirstSleep() async {
+        for _ in 0 ..< 100_000 where sleepCount == 0 {
+            try? await Task.sleep(nanoseconds: 1_000_000)
+        }
+    }
+
+    private func sleep(_ duration: UInt64) async {
+        lock.withLock {
+            nanoseconds += duration
+            sleeps += 1
+        }
+        if sleepsUntilCancelled {
+            try? await Task.sleep(nanoseconds: 3_600_000_000_000)
+        } else {
+            // 別の Task（operation）が動く時間を渡す
+            try? await Task.sleep(nanoseconds: 1_000_000)
+        }
     }
 }
