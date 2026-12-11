@@ -94,9 +94,9 @@ struct WrongAnswerRevealTests {
         await FeedbackTiming.wait(atMost: 0.3, clock: clock.waitClock) {
             try? await Task.sleep(nanoseconds: 120_000_000_000)
         }
-        // 50 ミリ秒ずつ 6 回待って、0.3 秒でやめる
+        // 50 ミリ秒ずつ 6 回待って、0.3 秒でやめる（小数の誤差を避けて、ナノ秒の整数で比べる）
         #expect(clock.sleepCount == 6)
-        #expect(clock.elapsed == 0.3)
+        #expect(clock.elapsedNanoseconds == 300_000_000)
     }
 
     @Test("すぐ終わる処理なら、最長の時間まで待たない")
@@ -108,7 +108,8 @@ struct WrongAnswerRevealTests {
         #expect(clock.elapsed < 60)
     }
 
-    @Test("待っている途中でキャンセルされたら、最長の時間を待たずにすぐやめる（画面を離れたとき）")
+    // 偽の sleep はキャンセルされるまで戻らないので、壊れて固まったときのために上限を付ける
+    @Test("待っている途中でキャンセルされたら、最長の時間を待たずにすぐやめる（画面を離れたとき）", .timeLimit(.minutes(5)))
     func waitStopsWhenCancelled() async {
         let clock = FakeWaitClock(sleepsUntilCancelled: true)
         let task = Task {
@@ -158,8 +159,12 @@ private final class FakeWaitClock: @unchecked Sendable {
         self.sleepsUntilCancelled = sleepsUntilCancelled
     }
 
+    var elapsedNanoseconds: UInt64 {
+        lock.withLock { nanoseconds }
+    }
+
     var elapsed: TimeInterval {
-        lock.withLock { Double(nanoseconds) / 1_000_000_000 }
+        Double(elapsedNanoseconds) / 1_000_000_000
     }
 
     var sleepCount: Int {
