@@ -31,6 +31,7 @@ struct ResetPlayDataTests {
     func reloadAfterResetStartsFromScratch() throws {
         let container = try makeContainer()
         let context = container.mainContext
+        defer { withExtendedLifetime(container) {} }
         let viewModel = LevelSelectionViewModel(levelProgressionService: LevelProgressionService(forTesting: true))
         viewModel.loadProgress(from: context)
         viewModel.completeLevel(1, stars: 3)
@@ -53,6 +54,7 @@ struct ResetPlayDataTests {
     func saveWithoutLoadKeepsEarnedStars() throws {
         let container = try makeContainer()
         let context = container.mainContext
+        defer { withExtendedLifetime(container) {} }
         let viewModel = LevelSelectionViewModel(levelProgressionService: LevelProgressionService(forTesting: true))
         viewModel.loadProgress(from: context)
         try deleteAllGameProgress(in: context)
