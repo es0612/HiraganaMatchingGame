@@ -10,11 +10,12 @@ import Testing
 /// ここでは SwiftData の削除だけを同じ手順で行う。
 @Suite("プレイデータのリセット")
 struct ResetPlayDataTests {
+    /// ModelContainer を手放すと mainContext が使えなくなり、fetch で落ちる。テストの間はコンテナも持っておく
     @MainActor
-    private func makeContext() throws -> ModelContext {
+    private func makeContainer() throws -> ModelContainer {
         let schema = Schema([GameProgress.self, GameLevel.self, UserSettings.self, Character.self])
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
-        return try ModelContainer(for: schema, configurations: [config]).mainContext
+        return try ModelContainer(for: schema, configurations: [config])
     }
 
     @MainActor
@@ -28,7 +29,8 @@ struct ResetPlayDataTests {
     @MainActor
     @Test("記録が消えた後に読み直すと、メモリに残っていた星を書き戻さず初期状態になる")
     func reloadAfterResetStartsFromScratch() throws {
-        let context = try makeContext()
+        let container = try makeContainer()
+        let context = container.mainContext
         let viewModel = LevelSelectionViewModel(levelProgressionService: LevelProgressionService(forTesting: true))
         viewModel.loadProgress(from: context)
         viewModel.completeLevel(1, stars: 3)
@@ -49,7 +51,8 @@ struct ResetPlayDataTests {
     @MainActor
     @Test("読み直す前にゲームを終えた星は、記録が無くても失わない")
     func saveWithoutLoadKeepsEarnedStars() throws {
-        let context = try makeContext()
+        let container = try makeContainer()
+        let context = container.mainContext
         let viewModel = LevelSelectionViewModel(levelProgressionService: LevelProgressionService(forTesting: true))
         viewModel.loadProgress(from: context)
         try deleteAllGameProgress(in: context)
