@@ -21,7 +21,9 @@ class LevelSelectionViewModel {
                 gameProgress = existingProgress
                 levelProgressionService.loadProgress(from: existingProgress)
             } else {
-                // 初回起動時の初期化
+                // 記録が 0 件 = 初回起動か「プレイデータをリセット」の後。
+                // メモリに前の星が残っていても書き戻さず、初期状態から作る（#174）
+                levelProgressionService.resetProgress()
                 createInitialProgress(in: context)
             }
         } catch {
