@@ -203,7 +203,7 @@ struct SettingsView: View {
             .alert("リセット完了", isPresented: $showPlayDataResetSuccessAlert) {
                 Button("OK") { }
             } message: {
-                Text("プレイデータが正常にリセットされました。アプリを再起動すると初期状態から開始できます。")
+                Text("プレイデータをリセットしました。")
             }
             .sheet(isPresented: $showTutorial) {
                 TutorialView(isPresented: $showTutorial)
