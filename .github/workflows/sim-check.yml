@@ -1,0 +1,216 @@
+name: Simulator Check
+
+# Mac が無くても、シミュレータでの見た目・UI テストの確認をクラウドから頼めるようにする。
+# 使い方（クラウドの Claude からも同じ）:
+#   gh api -X POST repos/es0612/HiraganaMatchingGame/actions/workflows/sim-check.yml/dispatches \
+#     -f ref=<ブランチ> -f inputs[only_testing]=HiraganaMatchingGameUITests/<クラス>/<メソッド> \
+#     -f inputs[device]="iPhone SE" -f inputs[appearance]=dark -f inputs[content_size]=extra-extra-extra-large
+# 結果は run の artifact「sim-check」（画面の画像・xcresult の要約）に入る。保存は 3 日。
+# クラウドのセッションからは artifact を落とせないので、画像はジョブのログにも base64 で出す。取り出し方:
+#   gh api repos/es0612/HiraganaMatchingGame/actions/jobs/<job_id>/logs > log.txt
+#   python3 -I scripts/sim-check-images.py log.txt <出力先>
+# 一時的な XCUITest（XCTAttachment(screenshot:) に lifetime = .keepAlways）を確認用ブランチに置いて流す使い方を想定する。
+# 確認用のテストは main に入れない。公開リポなので artifact はログインした人なら見られ、ログ（画像の base64 を含む）は誰でも読め、run を消すまで残る。撮ってよいのは配信中の画面だけ。
+# 外観・文字サイズは端末の設定として入れる。UI テストでは launchArguments の -UIPreferredContentSizeCategoryName のほうが確実なことがある。
+
+on:
+  workflow_dispatch:
+    inputs:
+      only_testing:
+        description: "-only-testing に渡す値（空ならテストは流さず、起動画面だけ撮る）"
+        required: false
+        default: ""
+      device:
+        description: "シミュレータ名の前方一致（例: iPhone SE / iPhone 17 Pro / iPad）"
+        required: false
+        default: "iPhone 17 Pro"
+      appearance:
+        description: "外観（アプリが明るい表示に固定している画面は dark でも変わらない）"
+        type: choice
+        options: [light, dark]
+        default: light
+      content_size:
+        description: "文字サイズ（simctl ui content_size の値）"
+        type: choice
+        options:
+          - extra-small
+          - small
+          - medium
+          - large
+          - extra-large
+          - extra-extra-large
+          - extra-extra-extra-large
+          - accessibility-medium
+          - accessibility-large
+          - accessibility-extra-large
+          - accessibility-extra-extra-large
+          - accessibility-extra-extra-extra-large
+        default: large
+  # このファイルを変える PR では、既定の値で 1 回だけ自分を確かめる
+  pull_request:
+    paths:
+      - .github/workflows/sim-check.yml
+
+permissions:
+  contents: read
+
+# 条件違いを続けて頼めるよう、dispatch の run は打ち消さない（PR の自己確認だけ古い run を止める）
+concurrency:
+  group: sim-check-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  sim-check:
+    # fork からの PR では macOS ランナーを動かさない
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      ONLY_TESTING: ${{ inputs.only_testing || '' }}
+      DEVICE: ${{ inputs.device || 'iPhone 17 Pro' }}
+      APPEARANCE: ${{ inputs.appearance || 'light' }}
+      CONTENT_SIZE: ${{ inputs.content_size || 'large' }}
+      BUNDLE_ID: com.asapapalab.HiraganaMatchingGame
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      # 同名シミュレータが複数あると name= 指定は曖昧になるため UDID で指定する
+      - name: Pick simulator
+        id: sim
+        run: |
+          # runtime を版の数値で新しい順に並べ、名前が前方一致する最初の端末を選ぶ
+          read -r UDID NAME RUNTIME < <(xcrun simctl list devices available -j | python3 -I -c '
+          import json, os, re, sys
+          prefix = os.environ["DEVICE"]
+          devices = json.load(sys.stdin)["devices"]
+          def version(rt):
+              m = re.search(r"iOS-(\d+)(?:-(\d+))?", rt)
+              return (int(m.group(1)), int(m.group(2) or 0)) if m else (-1, -1)
+          for runtime in sorted((r for r in devices if "iOS" in r), key=version, reverse=True):
+              for d in sorted(devices[runtime], key=lambda d: d["name"]):
+                  if d["name"].startswith(prefix):
+                      print(d["udid"], d["name"].replace(" ", "_"), runtime.rsplit(".", 1)[-1]); sys.exit(0)
+          sys.exit("no simulator matches: " + prefix)
+          ') || true
+          [ -n "$UDID" ] || { echo "no simulator matches: $DEVICE"; exit 1; }
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "runtime=$RUNTIME" >> "$GITHUB_OUTPUT"
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl list devices available | grep "$UDID"
+
+      # 外観と文字サイズは起動済みの端末にしか効かないので、先に boot する
+      - name: Boot and configure simulator
+        run: |
+          UDID=${{ steps.sim.outputs.udid }}
+          if [ "$(xcrun simctl list devices -j | python3 -I -c 'import json,sys; u=sys.argv[1]; print(next(d["state"] for r in json.load(sys.stdin)["devices"].values() for d in r if d["udid"]==u))' "$UDID")" != "Booted" ]; then
+            xcrun simctl boot "$UDID"
+          fi
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl ui "$UDID" appearance "$APPEARANCE"
+          xcrun simctl ui "$UDID" content_size "$CONTENT_SIZE"
+          echo "appearance=$(xcrun simctl ui "$UDID" appearance)"
+          echo "content_size=$(xcrun simctl ui "$UDID" content_size)"
+          mkdir -p "$RUNNER_TEMP/sim-check"
+
+      - name: Run UI tests
+        if: env.ONLY_TESTING != ''
+        working-directory: app
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project HiraganaMatchingGame.xcodeproj \
+            -scheme HiraganaMatchingGame \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -only-testing:"$ONLY_TESTING" \
+            -resultBundlePath "$RUNNER_TEMP/SimCheck.xcresult" \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee "$RUNNER_TEMP/sim-check/xcodebuild.log" | tail -n 200
+
+      # テストを流さないときは、ビルドして入れ、起動画面だけ撮る
+      - name: Build and launch app
+        if: env.ONLY_TESTING == ''
+        working-directory: app
+        run: |
+          set -o pipefail
+          UDID=${{ steps.sim.outputs.udid }}
+          xcodebuild build \
+            -project HiraganaMatchingGame.xcodeproj \
+            -scheme HiraganaMatchingGame \
+            -destination "platform=iOS Simulator,id=$UDID" \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee "$RUNNER_TEMP/sim-check/xcodebuild.log" | tail -n 50
+          APP=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name "HiraganaMatchingGame.app" | head -1)
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" "$BUNDLE_ID" | tee "$RUNNER_TEMP/sim-check/launch.txt"
+          sleep 8
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/sim-check/launch.png"
+          test -s "$RUNNER_TEMP/sim-check/launch.png"
+
+      - name: Export results
+        if: always()
+        run: |
+          XR="$RUNNER_TEMP/SimCheck.xcresult"
+          if [ -d "$XR" ]; then
+            xcrun xcresulttool get test-results summary --path "$XR" > "$RUNNER_TEMP/sim-check/summary.json" || true
+            python3 -I -c '
+          import json, sys
+          s = json.load(open(sys.argv[1]))
+          print("result=%s passed=%s failed=%s skipped=%s" % (s.get("result"), s.get("passedTests"), s.get("failedTests"), s.get("skippedTests")))
+          for f in s.get("testFailures", []):
+              print("FAIL", f.get("testIdentifierString"), str(f.get("failureText"))[:300])
+          ' "$RUNNER_TEMP/sim-check/summary.json" | tee "$RUNNER_TEMP/sim-check/summary.txt" || true
+            xcrun xcresulttool export attachments --path "$XR" --output-path "$RUNNER_TEMP/sim-check/attachments" || true
+          fi
+          {
+            echo "device=${{ steps.sim.outputs.name }} runtime=${{ steps.sim.outputs.runtime }} udid=${{ steps.sim.outputs.udid }}"
+            echo "appearance=$APPEARANCE content_size=$CONTENT_SIZE"
+            echo "only_testing=$ONLY_TESTING"
+            echo "sha=$GITHUB_SHA"
+          } > "$RUNNER_TEMP/sim-check/conditions.txt"
+          find "$RUNNER_TEMP/sim-check" -type f | sort
+          # 書き出した添付のファイル名は UUID なので、どのテストのどの添付かは manifest.json で見る
+          M="$RUNNER_TEMP/sim-check/attachments/manifest.json"
+          if [ -f "$M" ]; then echo "SIMCHECK-MANIFEST-BEGIN"; cat "$M"; echo; echo "SIMCHECK-MANIFEST-END"; fi
+
+      # クラウドのセッションは artifact の置き場（blob storage）に届かないが、ジョブのログは api.github.com から読める。
+      # そこで画像を縮めた JPEG にして base64 でログに出す（SIMCHECK-IMG-BEGIN <名前> 〜 SIMCHECK-IMG-END の間）
+      - name: Print images to log
+        if: always()
+        run: |
+          D="$RUNNER_TEMP/sim-check"
+          [ -d "$D" ] || exit 0
+          find "$D" -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.heic' \) | sort | while IFS= read -r f; do
+            name="${f#"$D"/}"
+            sips -Z 1000 -s format jpeg -s formatOptions 70 "$f" --out "$RUNNER_TEMP/simcheck-small.jpg" >/dev/null
+            echo "SIMCHECK-IMG-BEGIN ${name}"
+            base64 -i "$RUNNER_TEMP/simcheck-small.jpg" | fold -w 1000
+            echo "SIMCHECK-IMG-END"
+          done
+
+      # 合格の表示だけで「確認済み」と読まないよう、テストが 0 件なら落とす
+      - name: Fail if no tests ran
+        if: env.ONLY_TESTING != ''
+        run: |
+          test -s "$RUNNER_TEMP/sim-check/summary.json" || { echo "summary.json が無い（ビルドかテストの起動に失敗した。xcodebuild.log を見る）"; exit 1; }
+          python3 -I -c '
+          import json, sys
+          s = json.load(open(sys.argv[1]))
+          n = s.get("passedTests", 0) + s.get("failedTests", 0)
+          sys.exit("0 tests ran for -only-testing" if n == 0 else 0)
+          ' "$RUNNER_TEMP/sim-check/summary.json"
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sim-check
+          path: ${{ runner.temp }}/sim-check
+          retention-days: 3
+          if-no-files-found: error
