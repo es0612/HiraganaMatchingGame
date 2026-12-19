@@ -34,6 +34,10 @@ class ExtractTests(unittest.TestCase):
         echo = '2026-12-19T13:01:10Z \x1b[36;1m  echo "SIMCHECK-IMG-BEGIN ${name}"\x1b[0m'
         self.assertEqual(sim.extract(echo + "\n" + block("a.png", b"x")), [("a.png", b"x")])
 
+    def test_crlf_line_endings(self):
+        text = block("a.png", b"crlf").replace("\n", "\r\n")
+        self.assertEqual(sim.extract(text), [("a.png", b"crlf")])
+
     def test_no_images_gives_empty_list(self):
         self.assertEqual(sim.extract("2026-12-19T13:01:10Z hello"), [])
 

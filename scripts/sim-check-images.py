@@ -21,7 +21,7 @@ class LogError(ValueError):
 def extract(text):
     images, name, chunks = [], None, []
     for raw in text.splitlines():
-        line = STAMP.sub("", raw, count=1)
+        line = STAMP.sub("", raw.rstrip("\r"), count=1)
         if line.startswith("SIMCHECK-IMG-BEGIN "):
             if name is not None:
                 raise LogError(f"{name} の終わりが無いまま次の画像が始まった")
