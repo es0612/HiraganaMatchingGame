@@ -42,6 +42,11 @@ class ExtractTests(unittest.TestCase):
         with self.assertRaises(sim.LogError):
             sim.extract(cut)
 
+    def test_begin_without_end_before_next_begin_is_an_error(self):
+        first = "\n".join(block("a.png", b"abcdef").splitlines()[:-1])
+        with self.assertRaises(sim.LogError):
+            sim.extract(first + "\n" + block("b.png", b"x"))
+
     def test_broken_base64_is_an_error(self):
         s = "2026-12-19T13:06:21Z "
         text = f"{s}SIMCHECK-IMG-BEGIN a.png\n{s}!!!!\n{s}SIMCHECK-IMG-END"

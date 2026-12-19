@@ -10,7 +10,7 @@ name: Simulator Check
 #   gh api repos/es0612/HiraganaMatchingGame/actions/jobs/<job_id>/logs > log.txt
 #   python3 -I scripts/sim-check-images.py log.txt <出力先>
 # 一時的な XCUITest（XCTAttachment(screenshot:) に lifetime = .keepAlways）を確認用ブランチに置いて流す使い方を想定する。
-# 確認用のテストは main に入れない。公開リポなので artifact はログインした人なら見られる。撮ってよいのは配信中の画面だけ。
+# 確認用のテストは main に入れない。公開リポなので artifact はログインした人なら見られ、ログ（画像の base64 を含む）は誰でも読め、run を消すまで残る。撮ってよいのは配信中の画面だけ。
 # 外観・文字サイズは端末の設定として入れる。UI テストでは launchArguments の -UIPreferredContentSizeCategoryName のほうが確実なことがある。
 
 on:
