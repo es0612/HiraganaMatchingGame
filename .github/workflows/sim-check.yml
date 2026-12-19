@@ -7,7 +7,8 @@ name: Simulator Check
 #     -f inputs[device]="iPhone SE" -f inputs[appearance]=dark -f inputs[content_size]=extra-extra-extra-large
 # 結果は run の artifact「sim-check」（画面の画像・xcresult の要約）に入る。保存は 3 日。
 # 一時的な XCUITest（XCTAttachment(screenshot:) に lifetime = .keepAlways）を確認用ブランチに置いて流す使い方を想定する。
-# 確認用のテストは main に入れない。
+# 確認用のテストは main に入れない。公開リポなので artifact はログインした人なら見られる。撮ってよいのは配信中の画面だけ。
+# 外観・文字サイズは端末の設定として入れる。UI テストでは launchArguments の -UIPreferredContentSizeCategoryName のほうが確実なことがある。
 
 on:
   workflow_dispatch:
@@ -70,6 +71,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Show Xcode version
         run: xcodebuild -version
@@ -102,7 +105,9 @@ jobs:
       - name: Boot and configure simulator
         run: |
           UDID=${{ steps.sim.outputs.udid }}
-          xcrun simctl boot "$UDID" || true
+          if [ "$(xcrun simctl list devices -j | python3 -I -c 'import json,sys; u=sys.argv[1]; print(next(d["state"] for r in json.load(sys.stdin)["devices"].values() for d in r if d["udid"]==u))' "$UDID")" != "Booted" ]; then
+            xcrun simctl boot "$UDID"
+          fi
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl ui "$UDID" appearance "$APPEARANCE"
           xcrun simctl ui "$UDID" content_size "$CONTENT_SIZE"
@@ -140,7 +145,7 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/sim-check/xcodebuild.log" | tail -n 50
           APP=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name "HiraganaMatchingGame.app" | head -1)
           xcrun simctl install "$UDID" "$APP"
-          xcrun simctl launch "$UDID" "$BUNDLE_ID"
+          xcrun simctl launch "$UDID" "$BUNDLE_ID" | tee "$RUNNER_TEMP/sim-check/launch.txt"
           sleep 8
           xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/sim-check/launch.png"
           test -s "$RUNNER_TEMP/sim-check/launch.png"
@@ -154,9 +159,9 @@ jobs:
             python3 -I -c '
           import json, sys
           s = json.load(open(sys.argv[1]))
-          print("result=%s passed=%s failed=%s skipped=%s" % (s["result"], s["passedTests"], s["failedTests"], s["skippedTests"]))
+          print("result=%s passed=%s failed=%s skipped=%s" % (s.get("result"), s.get("passedTests"), s.get("failedTests"), s.get("skippedTests")))
           for f in s.get("testFailures", []):
-              print("FAIL", f["testIdentifierString"], f["failureText"][:300])
+              print("FAIL", f.get("testIdentifierString"), str(f.get("failureText"))[:300])
           ' "$RUNNER_TEMP/sim-check/summary.json" | tee "$RUNNER_TEMP/sim-check/summary.txt" || true
             xcrun xcresulttool export attachments --path "$XR" --output-path "$RUNNER_TEMP/sim-check/attachments" || true
           fi
@@ -175,7 +180,7 @@ jobs:
           python3 -I -c '
           import json, sys
           s = json.load(open(sys.argv[1]))
-          n = s["passedTests"] + s["failedTests"]
+          n = s.get("passedTests", 0) + s.get("failedTests", 0)
           sys.exit("0 tests ran for -only-testing" if n == 0 else 0)
           ' "$RUNNER_TEMP/sim-check/summary.json"
 
