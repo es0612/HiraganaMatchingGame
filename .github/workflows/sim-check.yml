@@ -6,6 +6,9 @@ name: Simulator Check
 #     -f ref=<ブランチ> -f inputs[only_testing]=HiraganaMatchingGameUITests/<クラス>/<メソッド> \
 #     -f inputs[device]="iPhone SE" -f inputs[appearance]=dark -f inputs[content_size]=extra-extra-extra-large
 # 結果は run の artifact「sim-check」（画面の画像・xcresult の要約）に入る。保存は 3 日。
+# クラウドのセッションからは artifact を落とせないので、画像はジョブのログにも base64 で出す。取り出し方:
+#   gh api repos/es0612/HiraganaMatchingGame/actions/jobs/<job_id>/logs > log.txt
+#   python3 -I scripts/sim-check-images.py log.txt <出力先>
 # 一時的な XCUITest（XCTAttachment(screenshot:) に lifetime = .keepAlways）を確認用ブランチに置いて流す使い方を想定する。
 # 確認用のテストは main に入れない。公開リポなので artifact はログインした人なら見られる。撮ってよいのは配信中の画面だけ。
 # 外観・文字サイズは端末の設定として入れる。UI テストでは launchArguments の -UIPreferredContentSizeCategoryName のほうが確実なことがある。
@@ -172,6 +175,21 @@ jobs:
             echo "sha=$GITHUB_SHA"
           } > "$RUNNER_TEMP/sim-check/conditions.txt"
           find "$RUNNER_TEMP/sim-check" -type f | sort
+
+      # クラウドのセッションは artifact の置き場（blob storage）に届かないが、ジョブのログは api.github.com から読める。
+      # そこで画像を縮めた JPEG にして base64 でログに出す（SIMCHECK-IMG-BEGIN <名前> 〜 SIMCHECK-IMG-END の間）
+      - name: Print images to log
+        if: always()
+        run: |
+          D="$RUNNER_TEMP/sim-check"
+          [ -d "$D" ] || exit 0
+          find "$D" -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' \) | sort | while IFS= read -r f; do
+            name="${f#"$D"/}"
+            sips -Z 1000 -s format jpeg -s formatOptions 70 "$f" --out "$RUNNER_TEMP/simcheck-small.jpg" >/dev/null
+            echo "SIMCHECK-IMG-BEGIN ${name}"
+            base64 -i "$RUNNER_TEMP/simcheck-small.jpg" | fold -w 1000
+            echo "SIMCHECK-IMG-END"
+          done
 
       # 合格の表示だけで「確認済み」と読まないよう、テストが 0 件なら落とす
       - name: Fail if no tests ran
