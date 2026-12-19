@@ -97,7 +97,7 @@ jobs:
                   if d["name"].startswith(prefix):
                       print(d["udid"], d["name"].replace(" ", "_"), runtime.rsplit(".", 1)[-1]); sys.exit(0)
           sys.exit("no simulator matches: " + prefix)
-          ')
+          ') || true
           [ -n "$UDID" ] || { echo "no simulator matches: $DEVICE"; exit 1; }
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "runtime=$RUNTIME" >> "$GITHUB_OUTPUT"
@@ -175,6 +175,9 @@ jobs:
             echo "sha=$GITHUB_SHA"
           } > "$RUNNER_TEMP/sim-check/conditions.txt"
           find "$RUNNER_TEMP/sim-check" -type f | sort
+          # 書き出した添付のファイル名は UUID なので、どのテストのどの添付かは manifest.json で見る
+          M="$RUNNER_TEMP/sim-check/attachments/manifest.json"
+          if [ -f "$M" ]; then echo "SIMCHECK-MANIFEST-BEGIN"; cat "$M"; echo; echo "SIMCHECK-MANIFEST-END"; fi
 
       # クラウドのセッションは artifact の置き場（blob storage）に届かないが、ジョブのログは api.github.com から読める。
       # そこで画像を縮めた JPEG にして base64 でログに出す（SIMCHECK-IMG-BEGIN <名前> 〜 SIMCHECK-IMG-END の間）
@@ -183,7 +186,7 @@ jobs:
         run: |
           D="$RUNNER_TEMP/sim-check"
           [ -d "$D" ] || exit 0
-          find "$D" -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' \) | sort | while IFS= read -r f; do
+          find "$D" -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.heic' \) | sort | while IFS= read -r f; do
             name="${f#"$D"/}"
             sips -Z 1000 -s format jpeg -s formatOptions 70 "$f" --out "$RUNNER_TEMP/simcheck-small.jpg" >/dev/null
             echo "SIMCHECK-IMG-BEGIN ${name}"
@@ -195,6 +198,7 @@ jobs:
       - name: Fail if no tests ran
         if: env.ONLY_TESTING != ''
         run: |
+          test -s "$RUNNER_TEMP/sim-check/summary.json" || { echo "summary.json が無い（ビルドかテストの起動に失敗した。xcodebuild.log を見る）"; exit 1; }
           python3 -I -c '
           import json, sys
           s = json.load(open(sys.argv[1]))
