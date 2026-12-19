@@ -47,7 +47,6 @@ jobs:
       APPEARANCE: ${{ inputs.appearance || 'light' }}
       CONTENT_SIZE: ${{ inputs.content_size || 'large' }}
       BUNDLE_ID: com.asapapalab.HiraganaMatchingGame
-      OUT: ${{ runner.temp }}/sim-check
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -84,7 +83,7 @@ jobs:
           xcrun simctl ui "$UDID" content_size "$CONTENT_SIZE"
           echo "appearance=$(xcrun simctl ui "$UDID" appearance)"
           echo "content_size=$(xcrun simctl ui "$UDID" content_size)"
-          mkdir -p "$OUT"
+          mkdir -p "$RUNNER_TEMP/sim-check"
 
       - name: Run UI tests
         if: env.ONLY_TESTING != ''
@@ -118,30 +117,30 @@ jobs:
           xcrun simctl install "$UDID" "$APP"
           xcrun simctl launch "$UDID" "$BUNDLE_ID"
           sleep 8
-          xcrun simctl io "$UDID" screenshot "$OUT/launch.png"
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/sim-check/launch.png"
 
       - name: Export results
         if: always()
         run: |
           XR="$RUNNER_TEMP/SimCheck.xcresult"
           if [ -d "$XR" ]; then
-            xcrun xcresulttool get test-results summary --path "$XR" > "$OUT/summary.json" || true
+            xcrun xcresulttool get test-results summary --path "$XR" > "$RUNNER_TEMP/sim-check/summary.json" || true
             python3 -I -c '
           import json, sys
           s = json.load(open(sys.argv[1]))
           print("result=%s passed=%s failed=%s skipped=%s" % (s["result"], s["passedTests"], s["failedTests"], s["skippedTests"]))
           for f in s.get("testFailures", []):
               print("FAIL", f["testIdentifierString"], f["failureText"][:300])
-          ' "$OUT/summary.json" | tee "$OUT/summary.txt" || true
-            xcrun xcresulttool export attachments --path "$XR" --output-path "$OUT/attachments" || true
+          ' "$RUNNER_TEMP/sim-check/summary.json" | tee "$RUNNER_TEMP/sim-check/summary.txt" || true
+            xcrun xcresulttool export attachments --path "$XR" --output-path "$RUNNER_TEMP/sim-check/attachments" || true
           fi
           {
             echo "device=$DEVICE udid=${{ steps.sim.outputs.udid }}"
             echo "appearance=$APPEARANCE content_size=$CONTENT_SIZE"
             echo "only_testing=$ONLY_TESTING"
             echo "sha=$GITHUB_SHA"
-          } > "$OUT/conditions.txt"
-          find "$OUT" -type f | sort
+          } > "$RUNNER_TEMP/sim-check/conditions.txt"
+          find "$RUNNER_TEMP/sim-check" -type f | sort
 
       - name: Upload
         if: always()
