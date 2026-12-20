@@ -184,7 +184,6 @@ final class WordMappingRepository {
         "squirrel": "りす",
         "ribbon": "りぼん",
         "reason": "りゆう",
-        "loop": "る",
         "ruby": "るびー",
         "route": "るーと",
         "ruler": "るーらー",

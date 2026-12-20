@@ -72,10 +72,10 @@ struct ConfusableDistractorTests {
         #expect(try !imageNames(allDistractors(withCorrect: correctItem("ほ"))).contains("read_book"))
     }
 
-    @Test("正解と同じ絵文字のカードを出さない（よる/つき 🌙、れいぞうこ/こおり 🧊、ほんを よむ/ほん 📖）")
+    @Test("正解と同じ絵文字のカードを出さない（よる/つき 🌙、こおり/れいぞうこ 🧊、ほんを よむ/ほん 📖）")
     func excludesSameEmoji() throws {
         #expect(try !imageNames(allDistractors(withCorrect: correctItem("よ"))).contains("moon"))
-        #expect(try !imageNames(allDistractors(withCorrect: correctItem("れ"))).contains("ice"))
+        #expect(try !imageNames(allDistractors(withCorrect: correctItem("こ"))).contains("refrigerator"))
         #expect(try !imageNames(allDistractors(withCorrect: correctItem("を"))).contains("book"))
     }
 

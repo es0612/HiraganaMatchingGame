@@ -39,7 +39,7 @@ final class EmojiRepository {
         // な行
         "eggplant": "🍆", "wave": "🌊", "name": "📛", "summer": "☀️",
         "carrot": "🥕", "rainbow": "🌈", "garden": "🏡", "meat": "🥩",
-        "doll": "🪆", "cloth": "🧵", "mud": "🪨", "paint": "🎨",
+        "doll": "🧸", "cloth": "🧵", "mud": "🪨", "paint": "🎨",
         "cat": "🐱", "mouse": "🐭", "sleep": "😴", "tie": "👔",
         "field": "🌾", "drink": "🥤", "seaweed": "🌿", "notebook": "📓",
         
@@ -65,7 +65,7 @@ final class EmojiRepository {
         // ら行
         "trumpet": "🎺", "radio": "📻", "lion2": "🦁", "ramen": "🍜",
         "apple": "🍎", "squirrel": "🐿️", "ribbon": "🎀", "reason": "💭",
-        "loop": "🔄", "ruby": "💎", "route": "🛣️", "ruler": "📏",
+        "ruby": "💎", "route": "🛣️", "ruler": "📏",
         "refrigerator": "🧊", "lemon": "🍋", "train2": "🚆", "lettuce": "🥬",
         "candle": "🕯️", "robot": "🤖", "rocket": "🚀", "rope": "🪢",
         
