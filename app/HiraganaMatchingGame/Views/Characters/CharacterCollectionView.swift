@@ -177,7 +177,7 @@ struct CharacterCollectionView: View {
                 }
             }
             
-            Text(getCharacterReading(character))
+            Text(HiraganaItemRepository.shared.getReadingForCharacter(character))
                 .font(.caption2)
                 .foregroundStyle(isUnlocked ? AppPalette.ink.color : AppPalette.inkSoft.color)
                 .lineLimit(1)
@@ -291,22 +291,6 @@ struct CharacterCollectionView: View {
     
     private func getAllHiraganaCharacters() -> [String] {
         HiraganaCatalog.allCharacters
-    }
-    
-    private func getCharacterReading(_ character: String) -> String {
-        let readings: [String: String] = [
-            "あ": "あり", "い": "いぬ", "う": "うさぎ", "え": "えび", "お": "おに",
-            "か": "かに", "き": "きりん", "く": "くま", "け": "けーき", "こ": "こおり",
-            "さ": "さる", "し": "しか", "す": "すいか", "せ": "せっけん", "そ": "そっくす",
-            "た": "たこ", "ち": "ちょう", "つ": "つり", "て": "て", "と": "とけい",
-            "な": "なす", "に": "にんじん", "ぬ": "ぬいぐるみ", "ね": "ねこ", "の": "のはら",
-            "は": "はな", "ひ": "ひよこ", "ふ": "ふうせん", "へ": "へび", "ほ": "ほし",
-            "ま": "まめ", "み": "みかん", "む": "むし", "め": "めがね", "も": "もも",
-            "や": "やま", "ゆ": "ゆき", "よ": "よる",
-            "ら": "らいおん", "り": "りんご", "る": "るびー", "れ": "れもん", "ろ": "ろうそく",
-            "わ": "わに", "を": "ほんを よむ", "ん": "ん"
-        ]
-        return readings[character] ?? character
     }
     
     // MARK: - Computed Properties

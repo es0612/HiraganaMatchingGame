@@ -246,39 +246,6 @@ final class HiraganaItemRepository {
         HiraganaItem(character: "ん", imageName: "pen", category: "tool") // ぺん
     ]
     
-    /// Character to reading mappings for each hiragana
-    private let readingMap: [String: String] = [
-        // あ行
-        "あ": "あり", "い": "いぬ", "う": "うさぎ", "え": "えび", "お": "おに",
-        
-        // か行
-        "か": "かに", "き": "きりん", "く": "くま", "け": "けーき", "こ": "こおり",
-        
-        // さ行
-        "さ": "さる", "し": "しか", "す": "すいか", "せ": "せっけん", "そ": "そっくす",
-        
-        // た行
-        "た": "たこ", "ち": "ちょう", "つ": "つり", "て": "て", "と": "とけい",
-        
-        // な行
-        "な": "なす", "に": "にんじん", "ぬ": "ぬいぐるみ", "ね": "ねこ", "の": "のはら",
-        
-        // は行
-        "は": "はな", "ひ": "ひよこ", "ふ": "ふね", "へ": "へび", "ほ": "ほね",
-        
-        // ま行
-        "ま": "まめ", "み": "みみ", "む": "むし", "め": "め", "も": "もも",
-        
-        // や行
-        "や": "やじるし", "ゆ": "ゆ", "よ": "よる",
-        
-        // ら行
-        "ら": "らっぱ", "り": "りんご", "る": "るびー", "れ": "れもん", "ろ": "ろうそく",
-        
-        // わ行
-        "わ": "わ", "を": "ほんを よむ", "ん": "あんてな"
-    ]
-    
     /// Gets all hiragana items
     /// - Returns: Array of all available hiragana items
     func getAllHiraganaData() -> [HiraganaItem] {
@@ -322,11 +289,12 @@ final class HiraganaItemRepository {
         Array(Set(allHiraganaData.map { $0.character }))
     }
     
-    /// Gets reading text for a hiragana character
+    /// 文字の代表の単語。正解のカード（その文字の最初の 1 枚）の単語をそのまま使い、別の表は持たない (#182)
     /// - Parameter character: The hiragana character
-    /// - Returns: The reading text, or the character itself if not found
+    /// - Returns: The word on the correct card, or the character itself if not found
     func getReadingForCharacter(_ character: String) -> String {
-        readingMap[character] ?? character
+        getItem(for: character)
+            .flatMap { WordMappingRepository.shared.getJapaneseWord(for: $0.imageName) } ?? character
     }
     
     /// Gets random choices for a game question

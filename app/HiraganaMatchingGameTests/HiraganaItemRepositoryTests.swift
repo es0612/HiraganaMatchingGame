@@ -107,7 +107,7 @@ func hiraganaItemRepositoryReadingRetrieval() {
     let repository = HiraganaItemRepository.shared
     
     // 基本的な読み取得
-    #expect(repository.getReadingForCharacter("あ") == "あり")
+    #expect(repository.getReadingForCharacter("あ") == "ありさん")
     #expect(repository.getReadingForCharacter("い") == "いぬ")
     #expect(repository.getReadingForCharacter("ね") == "ねこ")
     #expect(repository.getReadingForCharacter("り") == "りんご")
