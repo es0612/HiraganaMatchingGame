@@ -93,7 +93,7 @@ func hiraganaGameServiceDataAccess() {
     #expect(characters.contains("ん"))
     
     // 読み取得テスト
-    #expect(service.getReadingForCharacter("あ") == "あり")
+    #expect(service.getReadingForCharacter("あ") == "ありさん")
     #expect(service.getReadingForCharacter("い") == "いぬ")
 }
 

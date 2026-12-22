@@ -162,7 +162,7 @@ final class WordMappingRepository {
         "rice_cake": "もち",
         
         // や行の追加
-        "arrow": "や",
+        "arrow": "やじるし",
         "roof": "やね",
         "vegetable": "やさい",
         "mountain": "やま",

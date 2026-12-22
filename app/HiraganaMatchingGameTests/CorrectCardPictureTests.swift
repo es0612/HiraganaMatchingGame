@@ -48,11 +48,12 @@ struct CorrectCardPictureTests {
     }
 
     @Test(
-        "直した文字では、読みとヒントが正解のカードの単語を使う",
-        arguments: ["こ", "せ", "そ", "つ", "る", "れ"]
+        "どの文字でも、代表の単語（コレクションに出る）とヒントが正解のカードの単語を使う (#182)",
+        arguments: HiraganaCatalog.allCharacters
     )
     func readingAndHintUseCorrectCardWord(character: String) {
         let word = correctCard(character).word
+        #expect(!word.isEmpty)
         #expect(repository.getReadingForCharacter(character) == word)
         #expect(GameLogicService().generateHint(for: character).hasPrefix("「\(word)」"))
     }
