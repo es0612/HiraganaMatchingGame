@@ -1,11 +1,11 @@
 # RELEASE v1.0.6
 
 > ステータス: preparing（2026-12-27。PO が TestFlight の 1.0.6 (97) を見て「OK」と回答し、申請準備に入った。ASC にはまだ 1.0.6 のバージョンがない。What's New とスクリーンショットの扱いは PO の判断待ち）。`asc-submission-prep` の入力元。
-> 範囲: `v1.0.5`（24fda52）→ main（023ccac = PR #184 のマージ。その後の main の変更は docs と CI だけで `app/` は変わっていない）。
+> 範囲: `v1.0.5`（24fda52）→ main（023ccac = PR #184 のマージ。その後の main の変更は docs と CI だけで `app/` は変わっていない。`git diff --stat 023ccac origin/main -- app/` は 0 行〔2026-12-27〕）。
 
 ## ビルド
 - MARKETING_VERSION: 1.0.6（ストアの公開中は 1.0.5。2026-12-27 に iTunes Lookup で確認。配信 2026-12-19T20:11:22Z）
-- 紐付けるビルド: **build 97**（Xcode Cloud の `Default`・main・023ccac「Merge pull request #184」。2026-12-22 20:14 開始・成功。TestFlight 内部 IN_BETA_TESTING。automation-loop の `asc/status.md` で確認）
+- 紐付けるビルド: **build 97**（Xcode Cloud の `Default`・main・023ccac「Merge pull request #184」。2026-12-22 20:14 開始・成功。TestFlight 内部 IN_BETA_TESTING。automation-loop の `asc/status.md` で確認。リポの外の記録なので、紐付けるときに ASC の画面でも読み直す）
 - 使わないビルド: 96（7e95be8、#182 の直しが入っていない）、95（f0fbcbc、#128 も入っていない）
 
 ## What's New
@@ -35,8 +35,8 @@ What's New に書かない変更: MARKETING_VERSION の更新（#180）、CI（#
 
 ## ストアのスクリーンショット
 - 1.0.5 で入れた 5 枚（`docs/submission/screenshots/v1.0.5/`）が引き継がれる見込み
-- ⑤ コレクションの画像は 1.0.5 の単語のまま（こま・せみ・そら・つる・あり）。1.0.6 では こおり・せっけん・そっくす・つり・ありさん に変わるので、画像とアプリが少し違う。撮り直すかは PO の判断待ち
-- ①〜④（ゲーム・練習・ホーム・ほめる画面）はあ行〜か行のカードで、#128 で替えた文字は写っていない見込み（未確認）
+- ⑤ コレクションの画像は 1.0.5 の単語のまま（こま・せみ・そら・つる・あり）。1.0.6 では こおり・せっけん・そっくす・つり・ありさん に変わるので、画像とアプリが少し違う。今回はそのまま出す（2026-12-27。違いは文字の下の小さい単語 4 つだけ。提出前なら差し替えられる）
+- ①〜④（ゲーム・練習・ホーム・ほめる画面）に #128・#182 で替えたカードや単語は写っていない（2026-12-27 に iPhone の 4 枚を見た。① はうさぎ・すな・いちご、② はねこ・ありさん・すいか。② の「ありさん」は 1.0.6 と同じ）
 
 ## validating
 - なし（PO が TestFlight の 97 で確認済み）
