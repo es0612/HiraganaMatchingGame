@@ -1,6 +1,6 @@
 # RELEASE v1.0.6
 
-> ステータス: preparing（2026-12-27。PO が TestFlight の 1.0.6 (97) を見て「OK」と回答し、申請準備に入った。ASC にはまだ 1.0.6 のバージョンがない。What's New とスクリーンショットの扱いは PO の判断待ち）。`asc-submission-prep` の入力元。
+> ステータス: preparing（2026-12-27。PO が TestFlight の 1.0.6 (97) を見て「OK」と回答し、申請準備に入った。ASC にはまだ 1.0.6 のバージョンがない。What's New は PO の承認待ち。スクリーンショットは 1.0.5 の 5 枚をそのまま使う）。`asc-submission-prep` の入力元。
 > 範囲: `v1.0.5`（24fda52）→ main（023ccac = PR #184 のマージ。その後の main の変更は docs と CI だけで `app/` は変わっていない。`git diff --stat 023ccac origin/main -- app/` は 0 行〔2026-12-27〕）。
 
 ## ビルド
@@ -30,6 +30,8 @@ What's New に書かない変更: MARKETING_VERSION の更新（#180）、CI（#
 - [x] 広告 SDK なし（`GoogleMobileAds`・`AdMob` を `app/` で検索して 0 件）
 - [x] SwiftData のモデル: `git diff v1.0.5 023ccac -- app/HiraganaMatchingGame/Models` は 0 行（アップデートで保存データの形は変わらない）
 - [x] TestFlight で PO が 1.0.6 (97) を確認（2026-12-27「ひらがなの TestFlight は OK」。コレクション画面と絵文字の見え方を含む）
+- [ ] build 97 を紐付けるときに、ASC の画面で 1.0.6 (97) が TestFlight 内部でテスト中であることと、コミット 023ccac を読み直す
+- [ ] 提出の直前に `git diff --stat 023ccac origin/main -- app/` が 0 行のままかを確かめ直す
 - [ ] ASC で 1.0.6 のバージョンを作り、年齢制限・プライバシー・App Review のメモ（1.0.5 で入れた保護者向けの確認の通り方）が引き継がれているかを読む
 - [ ] 1.0.4 から持ち越しの未確認 2 件（中国本土で配信されているか、韓国の GRAC 分類番号の対象になるか）。1.0.5 と同じく提出は止めない
 
@@ -42,5 +44,5 @@ What's New に書かない変更: MARKETING_VERSION の更新（#180）、CI（#
 - なし（PO が TestFlight の 97 で確認済み）
 
 ## 配信後にやること
-- [ ] iTunes Lookup で 1.0.6 の配信を確認 → build 97 のコミット **023ccac** に `v1.0.6` の注釈付きタグ（Mac から push）
+- [ ] iTunes Lookup で 1.0.6 の配信を確認 → build 97 のコミット **023ccac** に `v1.0.6` の注釈付きタグ（Mac から push。付ける前に ASC の紐付けビルドのコミットと一致するかを見る）
 - [ ] `MARKETING_VERSION` を 1.0.7 に上げる PR（`release-version-bump-check`）
