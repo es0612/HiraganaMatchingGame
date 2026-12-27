@@ -57,6 +57,6 @@ What's New に書かない変更: MARKETING_VERSION の更新（#180）、CI（#
 
 ## 配信後にやること
 - [x] iTunes Lookup で 1.0.6 の配信を確認（2026-12-28）
-- [ ] build 97 のコミット **023ccac** に `v1.0.6` の注釈付きタグ（Mac から push）。照合: 023ccac の check-runs に Xcode Cloud `Default` の Archive - iOS（成功、2026-12-22 11:20Z 完了）があり、asc/status.md の #97（20:14 JST 開始）と時刻が合う
+- [x] build 97 のコミット **023ccac** に `v1.0.6` の注釈付きタグ（2026-12-28 に Mac から push）。照合: 023ccac の check-runs に Xcode Cloud `Default` の Archive - iOS（成功、2026-12-22 11:20Z 完了）があり、asc/status.md の #97（20:14 JST 開始）と時刻が合う
 - [x] `MARKETING_VERSION` を 1.0.7 に上げる（この PR #187 に入れた。6 か所。2026-12-28）
 - [ ] ストアの ⑤ コレクション画像を撮り直すか決める（#188）
