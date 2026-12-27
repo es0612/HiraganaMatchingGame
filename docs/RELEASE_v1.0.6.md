@@ -30,10 +30,10 @@ What's New に書かない変更: MARKETING_VERSION の更新（#180）、CI（#
 - [x] 広告 SDK なし（`GoogleMobileAds`・`AdMob` を `app/` で検索して 0 件）
 - [x] SwiftData のモデル: `git diff v1.0.5 023ccac -- app/HiraganaMatchingGame/Models` は 0 行（アップデートで保存データの形は変わらない）
 - [x] TestFlight で PO が 1.0.6 (97) を確認（2026-12-27「ひらがなの TestFlight は OK」。コレクション画面と絵文字の見え方を含む）
-- [x] build 97 を紐付けた（2026-12-27。ビルドの選択肢は 97・96・95 の 3 つで、97 は 12-20 に追加したポストアクションで内部グループに入っている〔asc/status.md で IN_BETA_TESTING〕。コミット 023ccac は asc/status.md の Xcode Cloud #97 の記録による）
-- [ ] 提出の直前に `git diff --stat 023ccac origin/main -- app/` が 0 行のままかを確かめ直す
+- [x] build 97 を紐付けた（2026-12-27。ビルドの選択肢は 97・96・95 の 3 つで、97 は 12-20 に追加したポストアクションで内部グループに入っている〔asc/status.md で IN_BETA_TESTING〕。コミット 023ccac は asc/status.md の Xcode Cloud #97 の記録による。ASC の画面ではコミットを読み戻していないので、タグを付ける前の照合で確かめる）
+- [x] `git diff --stat 023ccac origin/main -- app/` が 0 行（提出の直前には流さず、提出の直後 2026-12-27 10:10 JST ごろに流した。main の先頭は提出前と同じ c3dc005 で、`app/` は変わっていない）
 - [x] ASC で 1.0.6 のバージョンを作り、App Review のメモ（103 字）が引き継がれているのを読んだ（2026-12-27）。年齢制限・プライバシーはアプリ単位で、1.0.5 から変えていない
-- [ ] 1.0.4 から持ち越しの未確認 2 件（中国本土で配信されているか、韓国の GRAC 分類番号の対象になるか）。1.0.5 と同じく提出は止めない
+- [ ] 1.0.4 から持ち越しの未確認 2 件（`docs/RELEASE_v1.0.5.md` の提出前チェック。中国本土で配信されているか、韓国の GRAC 分類番号の対象になるか）。1.0.5 と同じく提出は止めない
 
 ## ストアのスクリーンショット
 - 1.0.5 で入れた 5 枚（`docs/submission/screenshots/v1.0.5/`）が引き継がれる見込み
@@ -58,3 +58,4 @@ What's New に書かない変更: MARKETING_VERSION の更新（#180）、CI（#
 ## 配信後にやること
 - [ ] iTunes Lookup で 1.0.6 の配信を確認 → build 97 のコミット **023ccac** に `v1.0.6` の注釈付きタグ（Mac から push。付ける前に ASC の紐付けビルドのコミットと一致するかを見る）
 - [ ] `MARKETING_VERSION` を 1.0.7 に上げる PR（`release-version-bump-check`）
+- [ ] ストアの ⑤ コレクション画像を撮り直すか決める（#188）
