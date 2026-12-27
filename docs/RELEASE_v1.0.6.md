@@ -1,6 +1,6 @@
 # RELEASE v1.0.6
 
-> ステータス: submitted（2026-12-27 10:06 JST ごろ、PO の選択〔カード「Claude が今すぐ出す」〕で Claude が ASC の「審査用に追加」→「審査へ提出」で 1.0.6 (97) を提出。「1 項目が提出されました」とサイドバーの「1.0.6 審査待ち」を読んだ。承認されると自動で配信される）。`asc-submission-prep` の入力元。
+> ステータス: done（2026-12-28 00:41 JST に App Store で配信。iTunes Lookup で 1.0.6・配信 2026-12-27T15:41:46Z を確認〔2026-12-28〕。build 97 = 023ccac）。審査中までの記録: submitted（2026-12-27 10:06 JST ごろ、PO の選択〔カード「Claude が今すぐ出す」〕で Claude が ASC の「審査用に追加」→「審査へ提出」で 1.0.6 (97) を提出。「1 項目が提出されました」とサイドバーの「1.0.6 審査待ち」を読んだ。承認されると自動で配信される）。`asc-submission-prep` の入力元。
 > 範囲: `v1.0.5`（24fda52）→ main（023ccac = PR #184 のマージ。その後の main の変更は docs と CI だけで `app/` は変わっていない。`git diff --stat 023ccac origin/main -- app/` は 0 行〔2026-12-27〕）。
 
 ## ビルド
@@ -56,6 +56,7 @@ What's New に書かない変更: MARKETING_VERSION の更新（#180）、CI（#
 - なし（PO が TestFlight の 97 で確認済み）
 
 ## 配信後にやること
-- [ ] iTunes Lookup で 1.0.6 の配信を確認 → build 97 のコミット **023ccac** に `v1.0.6` の注釈付きタグ（Mac から push。付ける前に ASC の紐付けビルドのコミットと一致するかを見る）
-- [ ] `MARKETING_VERSION` を 1.0.7 に上げる PR（`release-version-bump-check`）
+- [x] iTunes Lookup で 1.0.6 の配信を確認（2026-12-28）
+- [ ] build 97 のコミット **023ccac** に `v1.0.6` の注釈付きタグ（Mac から push）。照合: 023ccac の check-runs に Xcode Cloud `Default` の Archive - iOS（成功、2026-12-22 11:20Z 完了）があり、asc/status.md の #97（20:14 JST 開始）と時刻が合う
+- [x] `MARKETING_VERSION` を 1.0.7 に上げる（この PR #187 に入れた。6 か所。2026-12-28）
 - [ ] ストアの ⑤ コレクション画像を撮り直すか決める（#188）
