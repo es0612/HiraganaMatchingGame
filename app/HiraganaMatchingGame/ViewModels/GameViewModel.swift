@@ -229,7 +229,7 @@ class GameViewModel {
     }
     
     func getHint() -> String {
-        gameLogicService.generateHint(for: currentHiragana)
+        gameLogicService.generateHint(forCorrectAnswer: getCorrectAnswer())
     }
     
     /// ヒントを出す。出題中（答えの表示中でも、終わったあとでもない）だけ受け付ける（#159）

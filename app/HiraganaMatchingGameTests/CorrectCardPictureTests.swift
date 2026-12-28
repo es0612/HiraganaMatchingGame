@@ -1,8 +1,9 @@
 @testable import HiraganaMatchingGame
 import Testing
 
-/// 正解のカード（各文字の最初の 1 枚）の絵が、単語と合っているかを守る (#128)。
-@Suite("正解のカードの絵と単語 (#128)")
+/// 代表のカード（各文字の最初の 1 枚。コレクションに出る）の絵が、単語と合っているかを守る (#128)。
+/// 出題の正解は、代表のカードに限らず毎回選ぶ（#120。`AnswerCardSelectionTests`）。
+@Suite("代表のカードの絵と単語 (#128)")
 struct CorrectCardPictureTests {
     private let repository = HiraganaItemRepository.shared
 
@@ -16,7 +17,7 @@ struct CorrectCardPictureTests {
     }
 
     @Test(
-        "絵と合わなかった文字は、合うカードを正解にしている",
+        "絵と合わなかった文字は、合うカードを代表にしている",
         arguments: [
             ("こ", "こおり", "🧊"),
             ("せ", "せっけん", "🧼"),
@@ -33,7 +34,7 @@ struct CorrectCardPictureTests {
         #expect(card.emoji == emoji)
     }
 
-    @Test("文字どうしで、正解のカードの絵文字が重ならない")
+    @Test("文字どうしで、代表のカードの絵文字が重ならない")
     func correctCardEmojisAreUnique() {
         var seen: [String: String] = [:]
         var duplicates: [String] = []
@@ -48,14 +49,13 @@ struct CorrectCardPictureTests {
     }
 
     @Test(
-        "どの文字でも、代表の単語（コレクションに出る）とヒントが正解のカードの単語を使う (#182)",
+        "どの文字でも、代表の単語（コレクションに出る）は最初の 1 枚の単語 (#182)",
         arguments: HiraganaCatalog.allCharacters
     )
-    func readingAndHintUseCorrectCardWord(character: String) {
+    func readingUsesFirstCardWord(character: String) {
         let word = correctCard(character).word
         #expect(!word.isEmpty)
         #expect(repository.getReadingForCharacter(character) == word)
-        #expect(GameLogicService().generateHint(for: character).hasPrefix("「\(word)」"))
     }
 
     @Test("「る」だけで単語にならないカードは無い")

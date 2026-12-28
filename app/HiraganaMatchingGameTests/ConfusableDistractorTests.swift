@@ -96,6 +96,18 @@ struct ConfusableDistractorTests {
         }
     }
 
+    @Test("正解に使うカードすべてで、ダミーに紛らわしいカードがなく、難しい（3 枚）に足りる (#120)")
+    func everyAnswerCandidate() {
+        let candidates = repository.getAllCharacters().flatMap { repository.getAnswerCandidates(for: $0) }
+        #expect(candidates.count > 46)
+        for correct in candidates {
+            let distractors = allDistractors(withCorrect: correct)
+            let violations = distractors.compactMap { confusableReason($0, for: correct) }
+            #expect(violations.isEmpty, "\(correct.character):\(correct.imageName): \(violations)")
+            #expect(distractors.count >= 3, "\(correct.character):\(correct.imageName): \(distractors.count) 枚")
+        }
+    }
+
     @Test("46 文字すべてで、文字だけを指定したダミーにも紛らわしいカードがない")
     func everyCharacterWithCharacterOnly() throws {
         #expect(repository.getAllCharacters().count == 46)
