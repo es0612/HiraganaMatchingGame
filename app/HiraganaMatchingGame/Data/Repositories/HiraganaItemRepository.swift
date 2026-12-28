@@ -55,14 +55,14 @@ final class HiraganaItemRepository {
         HiraganaItem(character: "け", imageName: "smoke", category: "weather"), // けむり
         
         HiraganaItem(character: "こ", imageName: "ice", category: "weather"), // こおり
-        HiraganaItem(character: "こ", imageName: "top", category: "toy"), // こま
+        HiraganaItem(character: "こ", imageName: "top", category: "toy", canBeAnswer: false), // こま
         HiraganaItem(character: "こ", imageName: "child", category: "character"), // こども
         HiraganaItem(character: "こ", imageName: "heart", category: "concept", canBeAnswer: false), // こころ
         
         // さ行
         HiraganaItem(character: "さ", imageName: "monkey", category: "animal"),
         HiraganaItem(character: "さ", imageName: "fish", category: "animal"), // さかな
-        HiraganaItem(character: "さ", imageName: "cherry", category: "food"), // さくら
+        HiraganaItem(character: "さ", imageName: "cherry", category: "food", canBeAnswer: false), // さくら
         HiraganaItem(character: "さ", imageName: "desert", category: "nature"), // さばく
         
         HiraganaItem(character: "し", imageName: "deer", category: "animal"),
@@ -76,14 +76,14 @@ final class HiraganaItemRepository {
         HiraganaItem(character: "す", imageName: "sand", category: "nature"), // すな
         
         HiraganaItem(character: "せ", imageName: "soap", category: "object"), // せっけん
-        HiraganaItem(character: "せ", imageName: "cicada", category: "animal"), // せみ
+        HiraganaItem(character: "せ", imageName: "cicada", category: "animal", canBeAnswer: false), // せみ
         HiraganaItem(character: "せ", imageName: "world", category: "concept", canBeAnswer: false), // せかい
-        HiraganaItem(character: "せ", imageName: "back", category: "body"), // せなか
+        HiraganaItem(character: "せ", imageName: "back", category: "body", canBeAnswer: false), // せなか
         
         HiraganaItem(character: "そ", imageName: "socks", category: "clothing"), // そっくす
         HiraganaItem(character: "そ", imageName: "sky", category: "nature"), // そら
         HiraganaItem(character: "そ", imageName: "outside", category: "concept", canBeAnswer: false), // そと
-        HiraganaItem(character: "そ", imageName: "sleeve", category: "clothing"), // そで
+        HiraganaItem(character: "そ", imageName: "sleeve", category: "clothing", canBeAnswer: false), // そで
         
         // た行
         HiraganaItem(character: "た", imageName: "octopus", category: "animal"),
@@ -98,8 +98,8 @@ final class HiraganaItemRepository {
         
         HiraganaItem(character: "つ", imageName: "fishing", category: "activity"), // つり
         HiraganaItem(character: "つ", imageName: "moon", category: "nature"), // つき
-        HiraganaItem(character: "つ", imageName: "crane", category: "animal"), // つる
-        HiraganaItem(character: "つ", imageName: "desk", category: "furniture"), // つくえ
+        HiraganaItem(character: "つ", imageName: "crane", category: "animal", canBeAnswer: false), // つる
+        HiraganaItem(character: "つ", imageName: "desk", category: "furniture", canBeAnswer: false), // つくえ
         
         HiraganaItem(character: "て", imageName: "hand", category: "body"),
         HiraganaItem(character: "て", imageName: "letter", category: "object"), // てがみ
@@ -124,7 +124,7 @@ final class HiraganaItemRepository {
         
         HiraganaItem(character: "ぬ", imageName: "doll", category: "toy"),
         HiraganaItem(character: "ぬ", imageName: "cloth", category: "material"), // ぬの
-        HiraganaItem(character: "ぬ", imageName: "mud", category: "nature"), // ぬま
+        HiraganaItem(character: "ぬ", imageName: "mud", category: "nature", canBeAnswer: false), // ぬま
         HiraganaItem(character: "ぬ", imageName: "paint", category: "activity"), // ぬりえ
         
         HiraganaItem(character: "ね", imageName: "cat", category: "animal"),
@@ -177,7 +177,7 @@ final class HiraganaItemRepository {
         HiraganaItem(character: "む", imageName: "bug", category: "animal"),
         HiraganaItem(character: "む", imageName: "purple", category: "color"), // むらさき
         HiraganaItem(character: "む", imageName: "village", category: "building"), // むら
-        HiraganaItem(character: "む", imageName: "chest", category: "body"), // むね
+        HiraganaItem(character: "む", imageName: "chest", category: "body", canBeAnswer: false), // むね
         
         HiraganaItem(character: "め", imageName: "eye", category: "body"),
         HiraganaItem(character: "め", imageName: "glasses", category: "object"), // めがね
@@ -232,7 +232,7 @@ final class HiraganaItemRepository {
         
         // わ行
         HiraganaItem(character: "わ", imageName: "ring", category: "object"),
-        HiraganaItem(character: "わ", imageName: "cotton", category: "material"), // わた
+        HiraganaItem(character: "わ", imageName: "cotton", category: "material", canBeAnswer: false), // わた
         HiraganaItem(character: "わ", imageName: "young", category: "concept", canBeAnswer: false), // わかい
         HiraganaItem(character: "わ", imageName: "japanese", category: "concept", canBeAnswer: false), // わふう
         

@@ -6,7 +6,7 @@ struct HiraganaItem: Identifiable, Hashable {
     let imageName: String
     let category: String
     let soundFileName: String
-    /// 正解に使ってよいカードか。絵で伝わりにくい言葉（こころ・りゆう など）は false にして、まちがいの選択肢にだけ出す（#120）
+    /// 正解に使ってよいカードか。絵で伝わりにくい言葉（こころ・りゆう など）と、絵が別の物に見えるカード（むね 📦 など）は false にして、まちがいの選択肢にだけ出す（#120）
     let canBeAnswer: Bool
     
     init(character: String, imageName: String, category: String, canBeAnswer: Bool = true) {

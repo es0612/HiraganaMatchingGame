@@ -7,20 +7,27 @@ import Testing
 struct AnswerCardSelectionTests {
     private let repository = HiraganaItemRepository.shared
 
-    @Test("絵で伝わりにくい言葉（concept）のカードだけを、正解から外している")
-    func onlyConceptCardsAreExcluded() {
+    /// 絵が言葉と別の物に見えるカード（こま 🌀・さくら 🍒・せみ 🦗・せなか ↩️・そで 👕・つる 🦩・つくえ 🪑・ぬま 🪨・むね 📦・わた ☁️）
+    private let misleadingPictures: Set<String> = [
+        "top", "cherry", "cicada", "back", "sleeve", "crane", "desk", "mud", "chest", "cotton"
+    ]
+
+    @Test("絵で伝わりにくい言葉（concept）と、絵が別の物に見えるカードだけを、正解から外している")
+    func onlyUnclearCardsAreExcluded() {
         let excluded = repository.getAllHiraganaData().filter { !$0.canBeAnswer }
         let concepts = repository.getAllHiraganaData().filter { $0.category == "concept" }
 
-        #expect(excluded.map(\.imageName) == concepts.map(\.imageName))
-        #expect(excluded.count == 12)
+        #expect(concepts.count == 12)
+        #expect(Set(excluded.map(\.imageName)) == misleadingPictures.union(concepts.map(\.imageName)))
+        #expect(excluded.count == 22)
     }
 
-    @Test("どの文字にも、正解に使えるカードが 2 枚以上ある", arguments: HiraganaCatalog.allCharacters)
+    /// 「せ」（せっけん）と「わ」（わ）は、伝わる絵が 1 枚しかない。絵を足したら、ここから外す
+    @Test("「せ」「わ」のほかは、正解に使えるカードが 2 枚以上ある", arguments: HiraganaCatalog.allCharacters)
     func everyCharacterHasSeveralCandidates(character: String) {
         let candidates = repository.getAnswerCandidates(for: character)
 
-        #expect(candidates.count >= 2)
+        #expect(["せ", "わ"].contains(character) ? candidates.count == 1 : candidates.count >= 2)
         #expect(candidates.allSatisfy { $0.character == character && $0.canBeAnswer })
     }
 
