@@ -6,11 +6,14 @@ struct HiraganaItem: Identifiable, Hashable {
     let imageName: String
     let category: String
     let soundFileName: String
+    /// 正解に使ってよいカードか。絵で伝わりにくい言葉（こころ・りゆう など）と、絵が別の物に見えるカード（むね 📦 など）は false にして、まちがいの選択肢にだけ出す（#120）
+    let canBeAnswer: Bool
     
-    init(character: String, imageName: String, category: String) {
+    init(character: String, imageName: String, category: String, canBeAnswer: Bool = true) {
         self.character = character
         self.imageName = imageName
         self.category = category
+        self.canBeAnswer = canBeAnswer
         soundFileName = "\(character).mp3"
     }
 }
@@ -64,6 +67,13 @@ class HiraganaDataManager {
     /// - Returns: Array of all hiragana items with that character
     func getQuestionVariations(for hiragana: String) -> [HiraganaItem] {
         gameService.getQuestionVariations(for: hiragana)
+    }
+    
+    /// 正解に使ってよいカード（#120）
+    /// - Parameter character: The hiragana character
+    /// - Returns: その文字のカードのうち、正解にしてよいもの
+    func getAnswerCandidates(for character: String) -> [HiraganaItem] {
+        gameService.getAnswerCandidates(for: character)
     }
     
     // MARK: - Data Access

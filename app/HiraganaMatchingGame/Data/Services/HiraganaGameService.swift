@@ -77,6 +77,13 @@ final class HiraganaGameService {
         hiraganaItemRepository.getQuestionVariations(for: hiragana)
     }
     
+    /// 正解に使ってよいカード（#120）
+    /// - Parameter character: The hiragana character
+    /// - Returns: その文字のカードのうち、正解にしてよいもの
+    func getAnswerCandidates(for character: String) -> [HiraganaItem] {
+        hiraganaItemRepository.getAnswerCandidates(for: character)
+    }
+    
     // MARK: - Game Data Access
     
     /// Gets the first item for a specific character (for consistency)

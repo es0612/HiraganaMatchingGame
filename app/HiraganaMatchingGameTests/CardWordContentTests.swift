@@ -30,11 +30,14 @@ struct CardWordContentTests {
         #expect(emojis == ["📖", "🎨"])
     }
 
-    @Test("「を」のヒントは、助詞の文を例に出す")
+    @Test("「を」のヒントは、正解のカードの文を例に出す")
     func woHintUsesParticlePhrase() {
-        let hint = GameLogicService().generateHint(for: "を")
-        #expect(hint.contains("ほんを よむ"))
-        #expect(!hint.contains("をとこ"))
-        #expect(!hint.contains("つなぐ"))
+        let hints = items
+            .filter { $0.character == "を" }
+            .map { GameLogicService().generateHint(forCorrectAnswer: $0) }
+        #expect(hints == [
+            "「ほんを よむ」の「を」だよ！ことばの まんなかに「を」が あるよ。",
+            "「えを かく」の「を」だよ！ことばの まんなかに「を」が あるよ。"
+        ])
     }
 }
