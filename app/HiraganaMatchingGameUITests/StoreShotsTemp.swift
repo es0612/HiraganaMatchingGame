@@ -45,6 +45,7 @@ final class StoreShotsTemp: XCTestCase {
     
     func testStoreShots() {
         continueAfterFailure = true
+        app.launchArguments = ["-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
         app.launch()
         let choice = app.buttons["ありさん"]
         XCTAssertTrue(choice.waitForExistence(timeout: 60))
