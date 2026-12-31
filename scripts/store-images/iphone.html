@@ -1,0 +1,78 @@
+<!doctype html><html lang="ja"><meta charset="utf-8">
+<link rel="stylesheet" href="fonts.css">
+<style>
+/* 5 枚を横につないだ 1 枚の絵。1 枚は 440×956pt、3 倍で 1320×2868px。render.mjs が 440pt ずつ切り出す */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--sky:#3FA9F5;--skyLight:#E6F4FE;--sunny:#FFD54A;--ink:#1E2A5A;--cheek:#FF8FA3}
+body{width:2200px;height:956px;overflow:hidden;font-family:"M PLUS Rounded 1c";font-weight:800;color:var(--ink);position:relative}
+.abs{position:absolute}
+#setA{left:0;top:0;width:1320px;height:956px;background:var(--sky);overflow:hidden}
+#setB{left:1320px;top:0;width:880px;height:956px;background:var(--sunny);overflow:hidden}
+.blob{position:absolute;border-radius:50%;background:rgba(255,255,255,.13)}
+.head{position:absolute;top:58px;width:440px;text-align:center;font-weight:900;font-size:66px;line-height:1.16;letter-spacing:.01em}
+.sub{position:absolute;top:146px;width:440px;text-align:center;font-size:23px;line-height:1.45}
+.phone{position:absolute;background:var(--ink);border-radius:50px;padding:9px;box-shadow:0 20px 44px rgba(30,42,90,.3)}
+.phone .scr{border-radius:42px;overflow:hidden;width:100%;height:100%;background:var(--skyLight)}
+.phone img{width:100%;display:block}
+.crop{position:absolute;background-repeat:no-repeat;box-shadow:0 14px 34px rgba(30,42,90,.3)}
+.card{position:absolute;border-radius:22px;box-shadow:0 6px 0 rgba(30,42,90,.18);display:flex;align-items:center;justify-content:center;font-weight:900}
+.ring{position:absolute;border-radius:50%;border:6px solid var(--sunny)}
+.col{position:absolute;bottom:0;width:80px;border-radius:20px 20px 0 0;background:#fff;text-align:center;font-weight:900;font-size:44px;padding-top:6px;box-shadow:0 -4px 0 rgba(30,42,90,.10)}
+img.m{position:absolute}
+</style>
+<div id="setA" class="abs">
+  <div class="blob" style="width:620px;height:620px;left:130px;top:470px"></div>
+  <div class="blob" style="width:760px;height:760px;left:800px;top:380px"></div>
+
+  <div class="head" style="left:0">きいて、</div>
+  <div class="sub" style="left:0">ボタンを おすと 声が ながれます</div>
+  <div class="head" style="left:440px">えらんで、</div>
+  <div class="sub" style="left:440px">その もじで はじまる 絵は どれ？</div>
+  <div class="head" style="left:880px">できたね！</div>
+  <div class="sub" style="left:880px">もっちーが いっしょに よろこびます</div>
+
+  <!-- おもちのように伸びる白い帯が 1〜3 枚目を貫く -->
+  <svg class="abs" style="left:0;top:180px;filter:drop-shadow(0 6px 0 rgba(30,42,90,.16))" width="1320" height="240" viewBox="0 0 1320 240">
+    <path d="M96 170 C 200 214, 330 214, 440 172 S 640 128, 760 168 S 980 214, 1100 176" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round"/>
+  </svg>
+  <img class="m" src="art/Normal.png" style="left:18px;top:218px;width:168px">
+  <div class="card" style="left:232px;top:222px;width:136px;height:136px;background:var(--sunny);font-size:88px;transform:rotate(-5deg);border-radius:30px">あ</div>
+  <div class="crop pc" data-src="shots/tutorial.jpg" data-box="228,1946,492,2295" style="left:476px;top:208px;width:112px;border-radius:20px;transform:rotate(-5deg)"></div>
+  <div class="crop pc" data-src="shots/tutorial.jpg" data-box="528,1946,792,2295" style="left:601px;top:194px;width:118px;border-radius:21px"></div>
+  <div class="crop pc" data-src="shots/tutorial.jpg" data-box="828,1946,1092,2295" style="left:732px;top:208px;width:112px;border-radius:20px;transform:rotate(5deg)"></div>
+  <img class="m" src="art/Happy.png" style="left:1000px;top:190px;width:196px">
+  <svg class="abs" style="left:880px;top:196px" width="440" height="180"><g fill="#FFD54A" stroke="#1E2A5A" stroke-opacity=".16" stroke-width="0"><path id="st" d="M0-34 10-12 34-10 16 7 21 31 0 18-21 31-16 7-34-10-10-12Z" stroke="#FFD54A" stroke-width="8" stroke-linejoin="round" stroke-opacity="1" transform="translate(78 84) rotate(-14)"/><path d="M0-34 10-12 34-10 16 7 21 31 0 18-21 31-16 7-34-10-10-12Z" stroke="#FFD54A" stroke-width="8" stroke-linejoin="round" stroke-opacity="1" transform="translate(368 84) rotate(14)"/></g></svg>
+
+  <div class="phone" style="left:60px;top:424px;width:320px;height:690px"><div class="scr"><img src="shots/question.jpg"></div></div>
+  <div class="crop" data-src="shots/question.jpg" data-box="240,430,1090,650" style="left:26px;top:498px;width:388px;border-radius:30px"></div>
+
+  <div class="crop" data-src="shots/question.jpg" data-box="1092,734,1228,870" style="left:306px;top:586px;width:92px;border-radius:50%;box-shadow:0 0 0 6px var(--sunny),0 14px 34px rgba(30,42,90,.3)"></div>
+<div class="phone" style="left:500px;top:424px;width:320px;height:690px"><div class="scr"><img src="shots/question.jpg"></div></div>
+  <div class="crop" id="choices" data-src="shots/question.jpg" data-box="120,1500,1200,1960" style="left:460px;top:716px;width:400px;border-radius:30px"></div>
+
+  <div class="ring" style="left:474px;top:724px;width:134px;height:134px"></div>
+  <div class="phone" style="left:940px;top:424px;width:320px;height:690px"><div class="scr"><img src="shots/end.jpg"></div></div>
+  <div class="crop" data-src="shots/end.jpg" data-box="50,1186,1270,2172" style="left:900px;top:606px;width:400px;border-radius:30px"></div>
+</div>
+
+<div id="setB" class="abs">
+  <div class="blob" style="width:900px;height:900px;left:-10px;top:360px;background:rgba(255,255,255,.28)"></div>
+  <div class="head" style="left:0;font-size:56px;top:56px">あ行から、<br>1 行ずつ</div>
+  <div class="sub" style="left:0;top:196px">10 レベルで 46 文字。<br>星を あつめると つぎが ひらきます</div>
+  <div class="phone" style="left:60px;top:292px;width:320px;height:690px"><div class="scr"><img src="shots/home.jpg"></div></div>
+  <div class="crop" data-src="shots/home.jpg" data-box="40,612,1280,1420" style="left:16px;top:480px;width:408px;border-radius:28px"></div>
+
+  <div class="head" style="left:440px;font-size:53px;top:60px">おぼえた 文字が<br>ふえていく</div>
+  <div class="sub" style="left:440px;top:196px">あつめた ひらがなは<br>コレクションで いつでも 見られます</div>
+  <div class="phone" style="left:500px;top:292px;width:320px;height:690px"><div class="scr"><img src="shots/collection.jpg"></div></div>
+  <div class="crop" data-src="shots/collection.jpg" data-box="60,850,1260,1722" style="left:456px;top:440px;width:408px;border-radius:28px"></div>
+
+  <div class="abs" style="left:0;bottom:0;width:880px;height:80px;background:#FFE68A"></div>
+  <div id="cols"></div>
+  <img class="m" src="art/HoldingCard.png" style="left:752px;top:735px;width:92px">
+</div>
+<script>
+for(const e of document.querySelectorAll('.crop')){const [a,b,c,d]=e.dataset.box.split(',').map(Number),k=parseFloat(e.style.width)/(c-a);
+ e.style.height=(d-b)*k+'px';e.style.backgroundImage=`url(${e.dataset.src})`;e.style.backgroundSize=1320*k+'px auto';e.style.backgroundPosition=`${-a*k}px ${-b*k}px`}
+cols.innerHTML=[...'あかさたなはまやらわ'].map((c,i)=>`<div class="col" style="left:${4+i*88}px;height:${84+i*6}px">${c}</div>`).join('');
+</script></html>

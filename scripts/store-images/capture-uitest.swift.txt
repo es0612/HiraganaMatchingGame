@@ -1,6 +1,6 @@
 import XCTest
 
-/// 一時的な撮影用（#188）。main に入れない
+/// ストア画像の素材を撮る（#188）。使うときだけ app/HiraganaMatchingGameUITests/StoreShotsTemp.swift に置く。main には入れない
 final class StoreShotsTemp: XCTestCase {
     private let app = XCUIApplication()
     
