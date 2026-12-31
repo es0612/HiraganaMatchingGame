@@ -24,17 +24,20 @@ writeFileSync(join(work, 'fonts.css'), ['800', '900'].map(w =>
   readFileSync(join(fonts, `${w}.css`), 'utf8').replaceAll('./files/', pathToFileURL(join(fonts, 'files')).href + '/')).join('\n'))
 const names = ['1-listen', '2-choose', '3-praise', '4-levels', '5-collection']
 const browser = await chromium.launch()
-for (const [kind, width, height, scale] of [['iphone', 440, 956, 3], ['ipad', 1032, 1376, 2]]) {
-  cpSync(join(here, `${kind}.html`), join(work, `${kind}.html`))
-  mkdirSync(join(out, kind), { recursive: true })
-  const page = await browser.newPage({ viewport: { width: width * 5, height }, deviceScaleFactor: scale })
-  await page.goto(pathToFileURL(join(work, `${kind}.html`)).href, { waitUntil: 'networkidle' })
-  await page.evaluate(() => document.fonts.ready)
-  for (const [i, name] of names.entries()) {
-    await page.screenshot({ path: join(out, kind, `${name}.jpg`), type: 'jpeg', quality: 95, clip: { x: i * width, y: 0, width, height } })
+try {
+  for (const [kind, width, height, scale] of [['iphone', 440, 956, 3], ['ipad', 1032, 1376, 2]]) {
+    cpSync(join(here, `${kind}.html`), join(work, `${kind}.html`))
+    mkdirSync(join(out, kind), { recursive: true })
+    const page = await browser.newPage({ viewport: { width: width * 5, height }, deviceScaleFactor: scale })
+    await page.goto(pathToFileURL(join(work, `${kind}.html`)).href, { waitUntil: 'networkidle' })
+    await page.evaluate(() => document.fonts.ready)
+    for (const [i, name] of names.entries()) {
+      await page.screenshot({ path: join(out, kind, `${name}.jpg`), type: 'jpeg', quality: 95, clip: { x: i * width, y: 0, width, height } })
+    }
+    await page.close()
   }
-  await page.close()
+} finally {
+  await browser.close()
+  rmSync(work, { recursive: true })
 }
-await browser.close()
-rmSync(work, { recursive: true })
 console.log(out)
