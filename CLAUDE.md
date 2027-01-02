@@ -49,6 +49,9 @@
 - #18（旧キー削除で実績が消える）は #35 で方針 1 対応済み。残る二重管理の判断は #36。DataMigrationService を触るときは先に #36 を読む。
 - `app/` を変えた PR をマージしたら、10 分後にそのコミットの check-runs（`gh api repos/es0612/HiraganaMatchingGame/commits/<sha>/check-runs`）に Xcode Cloud があるかを見る。無ければ手動で始める。#184 では開始条件が合っているのに 45 分たっても始まらなかった（2026-12-22、原因は未確認）。
 - Xcode Cloud の Archive の成功を「TestFlight に届いた」と書かない。1.0.2〜1.0.6 の初めのビルドは、成功していても内部グループに入っていなかった（2026-12-20、automation-loop の振り返りの記録による）。別リポ automation-loop の `asc/status.md` で、その版の「TestFlight 内部」が `IN_BETA_TESTING` かを見る（`READY_FOR_BETA_TESTING` のままなら配られていない）。そのリポが手元に無いときは、ASC の TestFlight の内部グループのビルド一覧で確かめる。
+- 審査に出す前の実機の OK は、出すビルドの番号を質問に書いて、その番号を触ったかまで聞く。「触ってよかった」だけではどのビルドか分からず、1.0.7 では ASC の端末の記録が 1 つ前のビルドだった（2026-12-30）。
+- ASC の画像のように、消してから入れ直す作業は、消す前に今の枚数・余分な画像の有無・戻すための元の画像の場所を読み取って報告する。承認を待つ間に、この読み取りと画像のサイズの確認を済ませておく。入れた後は、再読み込みして枚数と並び順を確かめてから「入れた」と書く（2027-01-01）。
+- ストア画像の素材は、Mac がなくても Simulator Check（`.github/workflows/sim-check.yml`）で撮れる。UI テストで撮るときは `macos-26` を使い（`macos-26-intel` は 2 回とも UI テストが失敗した）、端末側の `AppleLanguages` と `AppleLocale` も日本語にする（起動引数だけだと iPad の上の帯の日付が英語になる）。手順は `docs/submission/screenshots/v1.0.8/README.md`（2026-12-31）。
 
 ## テストクラッシュ調査の手がかり
 - xcresult が名指しするテストは「巻き添えの被害者」であることがある。複数テストが同じ `UserDefaults.standard` キーを共有すると、片方が完了フラグを立てた瞬間に他方が `.first!` で落ち、並走中の全テストを巻き込む。クラッシュのメッセージ本文は xcresult に入っておらず、`~/Library/Logs/DiagnosticReports/<App>-*.ips`（JSON、`faultingThread` の frames）を読む。
